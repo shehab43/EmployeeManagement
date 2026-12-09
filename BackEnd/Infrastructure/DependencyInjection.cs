@@ -1,0 +1,83 @@
+using System.Text;
+using Domain.Abstractions.Contracts;
+using Infrastructure.Repositorys;
+using Application.Abstractions.Authentication;
+using Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.IdentityModel.Tokens;
+using System.Diagnostics;
+using System.Security.Claims;
+using Infrastructure.Database;
+using Application.Abstractions.Persistence;
+using Application.Abstractions.Pageination;
+namespace Infrastructure
+{
+    public static class DependencyInjection
+    {
+        public static void AddInfrastructure(this IServiceCollection services, IConfiguration Configuration) =>
+
+            services
+                .AddService()
+                .AddHttpContextAccessor()
+                .AddDataBaseService(Configuration)
+                .AddAuthenticationInternal(Configuration);
+        
+
+        static IServiceCollection AddService(this IServiceCollection services)
+        {
+            services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+            services.AddScoped<IUserRepository, UserRepository>();
+            return services;
+        }
+
+        static IServiceCollection AddDataBaseService(this IServiceCollection services , IConfiguration configuration) 
+        {
+           var connectionString = configuration.GetConnectionString("DefaultConnection");
+               services.AddDbContext<ApplicationDbContext>(options =>
+                        options.UseSqlServer(connectionString).
+                        LogTo(log => Debug.WriteLine(log), LogLevel.Information).
+                        EnableSensitiveDataLogging());
+               services.AddScoped<ITransactionManager, TransactionManager>();
+               services.AddScoped<IPaginationService, PaginationService>();
+               return services;
+        }
+
+        static IServiceCollection AddAuthenticationInternal(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+
+            var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+
+            services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        ValidIssuer = jwtOptions.Issuer,
+                        ValidAudience = jwtOptions.Audience,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey)),
+                        RoleClaimType = ClaimTypes.Role,
+                        NameClaimType = ClaimTypes.NameIdentifier,
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
+
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddScoped<ITokenProvider, JwtTokenProvider>();
+            return services;
+        }
+
+    
+
+ 
+    }
+}
