@@ -12,6 +12,8 @@ Date: 2026-12-10. Worktree: `C:/Users/Shehab/.codex/worktrees/employee-payroll-1
 
 > Coordinator sees EmployeeDepartments now applied in named acceptance DB. Please send a concise checkpoint with actual checks completed and remaining blockers/steps, then continue. #2 remains untouched pending your verified handoff.
 
+> Independent read-only #1 gate reviewer completed with no concrete findings (migration/backfill incl deleted rows, non-cascade FK, idempotent seed, projection/paging, API/Angular/tests). Coordinator SQL SELECT checks confirm 3 original employees, expected departments, no orphan refs, required FK NO_ACTION. Continue your actual build/test/SQL evidence and commit handoff; latest integration cce6ec9. Main API smoke after integration before #2.
+
 ## Instructions, skills, and tools
 
 Read root/backend/frontend AGENTS, docs/agents, GLOSSARY, revised implementation specification, ADR-0001/0003, and the four coordination files. Initial worktree was clean at ac44e22. Integration first fast-forwarded it to b63e7db without reset. Issue #2 worktree/WIP was not accessed or changed.
@@ -56,4 +58,45 @@ Tooling corrections: Python was unavailable, so edits used Node/apply_patch. One
 
 Existing Clean Architecture/CQRS/repository/pagination/Result boundaries remain. No pay components, create/catalog endpoints, compatibility framework, financial changes, or dependency additions. Required FK is enforced by EF/SQL; catalog is read-only in this slice. Legacy case-equivalent department meanings are unified under the approved case-insensitive catalog uniqueness, and an empty legacy name is preserved instead of inventing membership. Seeds are serial development setup, not concurrent production bootstrap.
 
-The SQL upgrade regression is retained with a PowerShell runner for UTF-8/SQL script composition; it intentionally requires the pre-upgrade schema and must not be rerun by resetting the upgraded acceptance DB. Coordinator's independent code/API acceptance still gates #2. Latest integration merge and final repeated checks/commit IDs are recorded below after execution.
+The SQL upgrade regression is retained with a PowerShell runner for UTF-8/SQL script composition; it intentionally requires the pre-upgrade schema and must not be rerun by resetting the upgraded acceptance DB. Coordinator's independent API acceptance after integration still gates #2.
+
+## Final integration and repeated checks
+
+Implementation commit: `cc03296` (`feat(employees): adapt browsing to seeded departments`). Latest integration checkpoint `cce6ec9` merged into the feature through local merge commit `8be9833`. The merge changed only the coordinator AI checkpoint file and had no conflicts. Integration itself was not modified.
+
+After that merge, reran the backend solution build, xUnit (12/12), executable regressions (47/47), real SQL seed acceptance, EF pending-model check, EF migration list, SQL constraint probes, Angular tests (5/5), and Angular production build. All passed. Backend build reported the one existing CS8618 warning and zero errors. Angular output returned to the same 271.29 kB initial bundle after removing temporary accessibility files. Both migrations are applied; no pending model changes or database migrations. `git diff --check` passed, latest integration is an ancestor, and initial applied migration/index.html are unchanged. No acceptance process remains running.
+
+The coordinator reported the independent read-only review had no concrete findings and independently confirmed retained rows/department references/NO_ACTION FK. This is attributed coordination evidence; it is separate from the checks executed in this worktree. Main API smoke after merger integration remains the coordinator's gate before #2.
+
+## File manifest
+
+Created:
+
+- `BackEnd/Domain/Entities/Departments/Department.cs`
+- `BackEnd/Infrastructure/Database/EntityTypeConfiguration/DepartmentConfiguration.cs`
+- `BackEnd/Infrastructure/Database/Migrations/20261210174816_EmployeeDepartments.cs`
+- `BackEnd/Infrastructure/Database/Migrations/20261210174816_EmployeeDepartments.Designer.cs`
+- `BackEnd/Application.Tests/Sql/EmployeeDepartmentsUpgrade.sql`
+- `BackEnd/Application.Tests/Sql/EmployeeDepartmentsConstraints.sql`
+- `BackEnd/Application.Tests/Sql/Test-EmployeeDepartmentsUpgrade.ps1`
+- `ai-usage/implementation-ticket-1-redesign.md`
+
+Modified:
+
+- `BackEnd/Domain/Entities/Employees/Employee.cs`
+- `BackEnd/Infrastructure/Database/ApplicationDbContext.cs`
+- `BackEnd/Infrastructure/Database/EmployeeSeed.cs`
+- `BackEnd/Infrastructure/Database/EntityTypeConfiguration/EmployeeConfiguration.cs`
+- `BackEnd/Infrastructure/Database/Migrations/ApplicationDbContextModelSnapshot.cs`
+- `BackEnd/Application/UseCases/Employees/Queries/GetEmployees/GetEmployeesQuery.cs`
+- `BackEnd/Application/UseCases/Employees/Queries/GetEmployees/GetEmployeesQueryHandler.cs`
+- `BackEnd/Web.Api/Contracts/Employees/EmployeePageResponse.cs`
+- `BackEnd/Unit.Tests/EmployeeListQueryTests.cs`
+- `BackEnd/Application.Tests/EmployeeBrowseTests.cs`
+- `BackEnd/Application.Tests/Program.cs`
+- `FrontEnd/EmployeeManagement/src/app/employees/employee-api.ts`
+- `FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.html`
+- `FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.spec.ts`
+- `docs/employee-browsing.md`
+
+Deleted: none. The incoming integration merge also updates `ai-usage/redesign-implementation-session.md`; it is coordinator documentation, not an authored #1 implementation change.
