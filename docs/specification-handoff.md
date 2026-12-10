@@ -2,6 +2,8 @@
 
 Requirements analysis concluded on 2026-12-10 by user instruction. The next phase is a concise implementation specification, not code implementation or a renewed exhaustive interview.
 
+Specification approved and finalized on 2026-12-10 with review notes and the Angular state-management decision incorporated: [implementation specification](implementation-specification.md). The handoff requirements below are retained as the original scope of that document; no source implementation has been performed.
+
 ## Sources and scope
 
 - [Assessment](Interface_Code_Assessment_2026.pdf): source of mandatory requirements.
@@ -27,4 +29,4 @@ No historical snapshots, effective dates, finalized payroll workflow, attendance
 
 Keep financial calculations independent of persistence and HTTP using ordinary explicit inputs; no additional rounding or insurance service is needed. Existing approved decisions remain unchanged.
 
-This handoff is preparation only. Source implementation, GitHub issues, commits, and pushes have not been authorized for this analysis phase. Builds and tests have not been run because only documentation changed.
+This handoff is preparation only. Source implementation, GitHub issue creation, commits, and pushes are prohibited in the current documentation/review phase until explicit user approval is provided for the respective action. This phase boundary is not a permanent restriction on future approved work. Builds and tests have not been run because only documentation changed.

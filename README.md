@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-Requirements analysis is complete and ready for the specification phase. The following describes intended behavior, not a claim that employee or payroll features are implemented.
+Requirements analysis is complete and the implementation specification is approved and finalized. Implementation, issue creation, commits, and pushes await explicit user approval for the next phase. The following describes intended behavior, not a claim that employee or payroll features are implemented.
 
 ## Approved business assumptions
 
@@ -24,19 +24,23 @@ Keep salary/allowance inputs separate from the core tax, insurance, and net-pay 
 
 The itemized model is an explicitly approved choice over two stored aggregate totals; see [ADR-0002](docs/adr/0002-itemized-employee-payroll-inputs.md). It adds no history, effective dates, percentage-based allowances, or approval workflows.
 
+Frontend state uses native Angular Signals, with Angular Services for API communication and RxJS for asynchronous operations where appropriate. Keep state local to components; use a feature-scoped service for shared state only when necessary. Do not introduce NgRx, NgRx Signal Store, or unnecessary state-management abstractions.
+
 ## Known limitations
 
 - Historical reproducibility is outside the approved scope: recalculating the same month after employee data or payroll configuration changes can produce a different result.
 - Generated payslips are not stored, finalized payroll records.
 - An employee who is Inactive today cannot receive a calculation for an earlier month when they were Active; historical employment status is not restored.
 - Partial-month employment always uses full monthly base salary and fixed allowances; attendance-based adjustments and partial-month deductions are excluded.
-- The assessment uses illustrative configurable financial rules rather than any country's statutory payroll rules. Remaining routine implementation defaults will be recorded in the specification, without extending the approved scope.
+- The assessment uses illustrative configurable financial rules rather than any country's statutory payroll rules. Routine implementation defaults are recorded in the specification, without extending the approved scope.
 
 ## Analysis and AI usage
 
 - [Domain glossary](GLOSSARY.md)
 - [Requirements analysis](docs/requirements-analysis.md)
 - [Specification handoff](docs/specification-handoff.md)
+- [Implementation specification](docs/implementation-specification.md)
 - [AI-assisted analysis session record](ai-usage/requirements-analysis-session.md)
+- [AI-assisted specification session record](ai-usage/implementation-specification-session.md)
 
 This README and the linked analysis documents are AI-assisted. The session record identifies the skills, instructions, and tools used. Setup/run instructions, verification results, and the complete submission documentation will be added as implementation progresses.
