@@ -47,6 +47,7 @@ export class EmployeeApi {
   }
   create(employee: EmployeeWrite): Observable<EmployeeDetail> { return this.http.post<EmployeeDetail>(this.url, employee); }
   detail(id: string): Observable<EmployeeDetail> { return this.http.get<EmployeeDetail>(this.url + '/' + encodeURIComponent(id)); }
+  delete(id: string): Observable<void> { return this.http.delete<void>(this.url + '/' + encodeURIComponent(id)); }
   list(pageNumber: number, search: string): Observable<EmployeePage> {
     let params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', 20);
     if (search.trim()) params = params.set('search', search.trim());

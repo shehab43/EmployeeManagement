@@ -61,7 +61,7 @@ namespace Infrastructure.Repositorys
         public async Task<TEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             await GetAll().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
-        public async Task<TEntity?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public virtual async Task<TEntity?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
             await _dbSet.AsTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         public async Task<TEntity?> GetFirstOrDefaultAsync(Expression<Func<TEntity, bool>> expression, CancellationToken cancellationToken) =>
