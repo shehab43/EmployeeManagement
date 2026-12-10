@@ -176,3 +176,4 @@ A	docs/employee-editing.md
 
 Ready for #6 and coordinator full API/browser/keyboard/AXE acceptance; those were not executed by this merger. SQL read-only migration status is not full SQL Server API/uniqueness/409 acceptance, and SQLite tests do not prove SQL Server-specific exception behavior. Existing CS8618 warning remains. Approved scope remains current-data, non-finalized payslips with illustrative configurable rules. All processes launched for builds/tests/EF completed; no persistent servers left by this task.
 
+Documentation verification: the first record staging check flagged one extra blank line at EOF. Removed it in a focused follow-up documentation commit; no history rewrite or production/test change. Final staged whitespace verification passed.
