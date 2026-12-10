@@ -46,6 +46,9 @@ export class EmployeeApi {
     return this.http.get<readonly PayComponentTypeOption[]>(this.url.replace(/\/employees\/?$/, '/pay-component-types'));
   }
   create(employee: EmployeeWrite): Observable<EmployeeDetail> { return this.http.post<EmployeeDetail>(this.url, employee); }
+  update(id: string, employee: EmployeeWrite): Observable<EmployeeDetail> {
+    return this.http.put<EmployeeDetail>(this.url + '/' + encodeURIComponent(id), employee);
+  }
   detail(id: string): Observable<EmployeeDetail> { return this.http.get<EmployeeDetail>(this.url + '/' + encodeURIComponent(id)); }
   delete(id: string): Observable<void> { return this.http.delete<void>(this.url + '/' + encodeURIComponent(id)); }
   list(pageNumber: number, search: string): Observable<EmployeePage> {

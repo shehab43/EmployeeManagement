@@ -1,5 +1,6 @@
 using Application.UseCases.Employees.Queries.GetEmployees;
 using Application.UseCases.Employees.Queries.GetEmployeeById;
+using Application.UseCases.Employees.Commands.UpdateEmployee;
 using Application.UseCases.Employees.Commands.DeleteEmployee;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,19 @@ namespace Web.Api.Controllers;
 [Route("employees")]
 public sealed class EmployeesController(ISender sender) : ControllerBase
 {
+    [HttpPut("{id}")]
+    [ProducesResponseType<EmployeeDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(Guid id, EmployeeWriteRequest request, CancellationToken cancellationToken)
+    {
+        var parsed = request.ToInput();
+        if (parsed.IsFailure) return parsed.ToProblemDetails();
+        var result = await sender.Send(new UpdateEmployeeCommand(id, parsed.Value), cancellationToken);
+        return result.IsSuccess ? Ok(EmployeeDetailResponse.From(result.Value)) : result.ToProblemDetails();
+    }
+
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
