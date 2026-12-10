@@ -1,4 +1,4 @@
-﻿
+
 using Web.Api.Infrastructure;
 using Domain.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +16,7 @@ namespace Web.Api
                 options.InvalidModelStateResponseFactory = context =>
                 {
                     var errors = context.ModelState.SelectMany(field => field.Value!.Errors.Select(_ =>
-                        new Error("Request.Invalid", "The supplied value is invalid.", ErrorType.Validation, field.Key))).ToArray();
+                        new Error("Request.Invalid", "The supplied value is invalid.", ErrorType.Validation, System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(field.Key.StartsWith("$.", StringComparison.Ordinal) ? field.Key[2..] : field.Key)))).ToArray();
                     return ProblemDetailsMapper.ToResult(new ValidationError(errors));
                 };
             });

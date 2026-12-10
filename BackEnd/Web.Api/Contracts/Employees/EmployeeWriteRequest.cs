@@ -7,16 +7,16 @@ using Domain.Entities.Employees;
 
 namespace Web.Api.Contracts.Employees;
 
-public sealed record EmployeeItemRequest(Guid? TypeId,
+public sealed record EmployeePayComponentRequest(Guid? PayComponentTypeId,
     [property: Description("Invariant decimal string with at most two fractional digits; non-negative decimal(18,2).")]
     string? Amount);
 
-public sealed record EmployeeWriteRequest(string? FullName, string? Email, string? JobTitle, string? Department,
+public sealed record EmployeeWriteRequest(string? FullName, string? Email, string? JobTitle, Guid? DepartmentId,
     [property: Description("Required date in yyyy-MM-dd; must not be in the future (UTC).")] string? HireDate,
     [property: Description("Required positive invariant decimal string, at most two fractional digits, within decimal(18,2). Never a JSON number.")]
     string? BaseMonthlySalary,
     [property: Description("Required: Active or Inactive.")] string? Status,
-    EmployeeItemRequest?[]? Allowances, EmployeeItemRequest?[]? Deductions)
+    EmployeePayComponentRequest?[]? PayComponents)
 {
     private static readonly Regex MoneyPattern = new(@"^-?[0-9]+(?:\.[0-9]{1,2})?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     public Result<CreateEmployeeCommand> ToCommand()
@@ -38,14 +38,13 @@ public sealed record EmployeeWriteRequest(string? FullName, string? Email, strin
             Invalid("hireDate", "Enter a date in yyyy-MM-dd format.");
         var status = Status switch { "Active" => EmployeeStatus.Active, "Inactive" => EmployeeStatus.Inactive, _ => (EmployeeStatus)(-1) };
         if (!Enum.IsDefined(status)) Invalid("status", "Select Active or Inactive.");
-        EmployeeItemInput[]? Items(EmployeeItemRequest?[]? items, string field) => items?.Select((item, index) =>
+        EmployeePayComponentInput[]? Items(EmployeePayComponentRequest?[]? items, string field) => items?.Select((item, index) =>
         {
-            if (item?.TypeId is null) Invalid($"{field}[{index}].typeId", "Select a type.");
-            return new EmployeeItemInput(item?.TypeId ?? Guid.Empty, Money(item?.Amount, $"{field}[{index}].amount"));
+            if (item?.PayComponentTypeId is null) Invalid($"{field}[{index}].payComponentTypeId", "Select a type.");
+            return new EmployeePayComponentInput(item?.PayComponentTypeId ?? Guid.Empty, Money(item?.Amount, $"{field}[{index}].amount"));
         }).ToArray();
-        var allowances = Items(Allowances, "allowances");
-        var deductions = Items(Deductions, "deductions");
+        var payComponents = Items(PayComponents, "payComponents");
         return errors.Count > 0 ? Result.Failure<CreateEmployeeCommand>(new ValidationError(errors.ToArray())) :
-            new CreateEmployeeCommand(new(FullName, Email, JobTitle, Department, hireDate, salary, status, allowances, deductions));
+            new CreateEmployeeCommand(new(FullName, Email, JobTitle, DepartmentId ?? Guid.Empty, hireDate, salary, status, payComponents));
     }
 }

@@ -12,8 +12,7 @@ public static class EmployeeConstraintErrors
         if (exception is not DbUpdateException { InnerException: SqlException sql } || sql.Number is not (2601 or 2627))
             return null;
         if (sql.Message.Contains("'IX_Employees_Email'", StringComparison.Ordinal)) return EmployeeErrors.EmailNotUnique;
-        if (sql.Message.Contains("'IX_EmployeeAllowances_EmployeeId_AllowanceTypeId'", StringComparison.Ordinal)
-            || sql.Message.Contains("'IX_EmployeeDeductions_EmployeeId_DeductionTypeId'", StringComparison.Ordinal))
+        if (sql.Message.Contains("'IX_EmployeePayComponents_EmployeeId_PayComponentTypeId'", StringComparison.Ordinal))
             return EmployeeErrors.ItemDuplicate;
         return null;
     }

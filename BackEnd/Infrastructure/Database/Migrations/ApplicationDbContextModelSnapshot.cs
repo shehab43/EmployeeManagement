@@ -130,7 +130,154 @@ namespace Infrastructure.Database.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Employees", (string)null);
+                    b.ToTable("Employees", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Employees_Salary", "[BaseMonthlySalary] > 0");
+
+                            t.HasCheckConstraint("CK_Employees_Status", "[Status] IN ('Active', 'Inactive')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Employees.EmployeePayComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("PayComponentTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PayComponentTypeId");
+
+                    b.HasIndex("EmployeeId", "PayComponentTypeId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("EmployeePayComponents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmployeePayComponents_Amount", "[Amount] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Employees.PayComponentType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<string>("UpdatedById")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Name")
+                        .IsUnique();
+
+                    b.ToTable("PayComponentTypes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PayComponentTypes_Fixed", "LOWER(TRIM([Name])) NOT IN ('income tax', 'social insurance')");
+
+                            t.HasCheckConstraint("CK_PayComponentTypes_Kind", "[Kind] IN ('Allowance', 'Deduction')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000001"),
+                            CreatedById = "",
+                            CreatedOn = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Kind = "Allowance",
+                            Name = "Transport"
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000002"),
+                            CreatedById = "",
+                            CreatedOn = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Kind = "Allowance",
+                            Name = "Housing"
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000003"),
+                            CreatedById = "",
+                            CreatedOn = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Kind = "Deduction",
+                            Name = "Loan repayment"
+                        },
+                        new
+                        {
+                            Id = new Guid("40000000-0000-0000-0000-000000000004"),
+                            CreatedById = "",
+                            CreatedOn = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Kind = "Deduction",
+                            Name = "Other deduction"
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Users.User", b =>
@@ -193,6 +340,30 @@ namespace Infrastructure.Database.Migrations
                         .IsRequired();
 
                     b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Employees.EmployeePayComponent", b =>
+                {
+                    b.HasOne("Domain.Entities.Employees.Employee", "Employee")
+                        .WithMany("PayComponents")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Employees.PayComponentType", "PayComponentType")
+                        .WithMany()
+                        .HasForeignKey("PayComponentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("PayComponentType");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Employees.Employee", b =>
+                {
+                    b.Navigation("PayComponents");
                 });
 #pragma warning restore 612, 618
         }

@@ -4,6 +4,8 @@ Reviewed and approved on 2026-12-10. The user subsequently authorized finalizing
 
 The inspection and pause-state inventory below is the historical redesign-review checkpoint. Its proposed model, contract mappings, acceptance deltas, and adaptation order are now approved. Later progress and actual verification belong in the implementation AI records; statements below about unchanged files/issues describe that completed documentation-only review, not a permanent prohibition on approved implementation.
 
+Current checkpoint: #1's department adaptation is integrated at `7b1b393`; #2's preserved creation/detail/catalog/form implementation is verified on its feature branch and awaiting coordinator integration. See [creation documentation](employee-creation.md) and the [factual AI/test record](../ai-usage/implementation-ticket-2.md). The three applied migrations and original employees are retained. #3–#6 and full integrated acceptance remain outstanding.
+
 ## Target and preserved rules
 
 The approved model is Employee -> Department through DepartmentId, plus EmployeePayComponent -> Employee and PayComponentType. PayComponentType.Kind uses the Allowance/Deduction enum; one employee/type pair holds one non-negative fixed monthly amount. Departments/types are seeded and read-only. See revised BA-006 and [ADR-0003](adr/0003-unified-pay-components-and-departments.md), superseding ADR-0002.

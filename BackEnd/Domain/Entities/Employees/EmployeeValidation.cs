@@ -21,7 +21,7 @@ public static class EmployeeValidation
         Text(input.FullName, "fullName", 100);
         Text(input.Email, "email", 256);
         Text(input.JobTitle, "jobTitle", 100);
-        Text(input.Department, "department", 100);
+        if (input.DepartmentId == Guid.Empty) Add("departmentId", "Employee.DepartmentRequired", "Select a department.");
         var email = input.Email?.Trim();
         if (!string.IsNullOrEmpty(email) && (!MailAddress.TryCreate(email, out var address)
             || address.Address != email || !email.Contains('@')))
@@ -31,9 +31,8 @@ public static class EmployeeValidation
         if (!IsMoney(input.BaseMonthlySalary) || input.BaseMonthlySalary == 0m)
             Add("baseMonthlySalary", "Employee.SalaryInvalid", "Enter a positive salary within decimal(18,2), with at most two decimal places.");
         if (!Enum.IsDefined(input.Status)) Add("status", "Employee.StatusInvalid", "Select Active or Inactive.");
-        if (input.Allowances is null) Add("allowances", "Employee.ItemsRequired", "Allowances are required; use an empty array for none.");
-        if (input.Deductions is null) Add("deductions", "Employee.ItemsRequired", "Deductions are required; use an empty array for none.");
-        void Items(IReadOnlyList<EmployeeItemInput>? items, string field)
+        if (input.PayComponents is null) Add("payComponents", "Employee.ItemsRequired", "Pay components are required; use an empty array for none.");
+        void Items(IReadOnlyList<EmployeePayComponentInput>? items, string field)
         {
             if (items is null) return;
             HashSet<Guid> seen = [];
@@ -41,13 +40,12 @@ public static class EmployeeValidation
             {
                 var item = items[i];
                 if (item is null) { Add($"{field}[{i}]", "Employee.ItemRequired", "An item is required."); continue; }
-                if (item.TypeId == Guid.Empty) Add($"{field}[{i}].typeId", "Employee.TypeRequired", "Select a type.");
-                else if (!seen.Add(item.TypeId)) Add($"{field}[{i}].typeId", "Employee.ItemDuplicate", "Each type may appear only once per employee.");
+                if (item.PayComponentTypeId == Guid.Empty) Add($"{field}[{i}].payComponentTypeId", "Employee.TypeRequired", "Select a type.");
+                else if (!seen.Add(item.PayComponentTypeId)) Add($"{field}[{i}].payComponentTypeId", "Employee.ItemDuplicate", "Each type may appear only once per employee.");
                 if (!IsMoney(item.Amount)) Add($"{field}[{i}].amount", "Employee.AmountInvalid", "Enter a non-negative amount within decimal(18,2), with at most two decimal places.");
             }
         }
-        Items(input.Allowances, "allowances");
-        Items(input.Deductions, "deductions");
+        Items(input.PayComponents, "payComponents");
         return errors.ToArray();
     }
 }

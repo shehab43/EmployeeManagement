@@ -11,7 +11,7 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
     public EmployeeRepository(ApplicationDbContext context) : base(context) => this.context = context;
     public Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Employees.AsNoTracking()
-            .Include(employee => employee.Allowances).ThenInclude(item => item.AllowanceType)
-            .Include(employee => employee.Deductions).ThenInclude(item => item.DeductionType)
+            .Include(employee => employee.Department)
+            .Include(employee => employee.PayComponents).ThenInclude(item => item.PayComponentType)
             .AsSplitQuery().SingleOrDefaultAsync(employee => employee.Id == id, cancellationToken);
 }
