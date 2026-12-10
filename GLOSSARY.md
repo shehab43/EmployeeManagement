@@ -5,8 +5,11 @@ The application manages employee records and calculates monthly payslips.
 ## Language
 
 **Employee**:
-A person whose employment details and base monthly salary are maintained for payroll calculation.
+A person assigned to a department whose employment details and base monthly salary are maintained for payroll calculation.
 _Avoid_: User, account (these describe access identities, not employee records).
+
+**Department**:
+A reusable organizational group to which an employee belongs. Available departments are seeded and read-only in the assessment scope.
 
 **Base monthly salary**:
 An employee's full salary for an eligible month before allowances or deductions, required to be greater than zero and unchanged by the day of hire.
@@ -15,11 +18,15 @@ _Avoid_: Gross salary, net salary.
 **Allowance**:
 A fixed monetary amount added in full to base monthly salary for an eligible month, such as transport or housing allowance, without adjustment for the day of hire.
 
-**Allowance type**:
-A reusable category of allowance, such as transport or housing, shared across employees without prescribing a shared amount.
+**Pay component type**:
+A reusable category of fixed monthly allowance or deduction, shared across employees without prescribing a shared amount. Available types are seeded and read-only; income tax and social insurance are calculated separately.
 
-**Employee allowance**:
-An employee's fixed, non-negative monthly amount for an allowance type; the same type may appear only once for that employee.
+**Pay component kind**:
+The Allowance or Deduction classification of a pay component type, determining whether its employee amounts increase gross pay or contribute to other deductions.
+
+**Employee pay component**:
+An employee's fixed, non-negative monthly amount for a pay component type; the same type may appear only once for that employee.
+_Avoid_: Employee allowance entity, employee deduction entity (both are represented by this one concept).
 
 **Salary proration**:
 An adjustment of monthly pay to reflect employment for only part of a month; it is excluded from this application's approved payroll scope.
@@ -44,11 +51,8 @@ A payroll deduction calculated as a configurable percentage of base monthly sala
 **Other deductions**:
 The total of an employee's fixed monthly deduction items, subtracted from gross pay in addition to separately calculated income tax and social insurance.
 
-**Deduction type**:
-A reusable category for an employee's fixed monthly deduction, excluding income tax and social insurance.
-
-**Employee deduction**:
-An employee's fixed, non-negative monthly amount for a deduction type; the same type may appear only once for that employee.
+**Deduction**:
+A fixed monthly employee pay component of kind Deduction, subtracted from gross pay in addition to separately calculated income tax and social insurance.
 
 **Net pay**:
 Gross pay minus income tax, social insurance, and other deductions.

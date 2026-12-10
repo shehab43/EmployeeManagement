@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The implementation specification is approved. Issue #1 implements seeded employee browsing, name search, and pagination through the API and Angular UI. Remaining employee operations and payroll features described below are planned work. See [employee browsing setup and API contract](docs/employee-browsing.md).
+The four-entity redesign and revised specification are approved, and local implementation has resumed. At resumption, #1's employee browsing/search/pagination are integrated and require department adaptation; #2's partial work is preserved in its separate worktree. Revised acceptance verification is pending. See [redesign impact and ticket status](docs/domain-redesign-impact.md) and [current employee browsing setup/API](docs/employee-browsing.md).
 
 ## Approved business assumptions
 
@@ -10,7 +10,7 @@ The implementation specification is approved. Issue #1 implements seeded employe
 - **BA-003: Current employee status determines eligibility.** The backend rejects payslip calculation for a currently Inactive employee for every requested month, using the existing Result Pattern with error code `Employee.Inactive`, mapped to HTTP `409 Conflict`. Soft-deleted or nonexistent employees return HTTP `404 Not Found`; this rule does not depend on frontend checks.
 - **BA-004: Payroll periods before hiring.** Reject a payroll month earlier than the employee's hire month using the existing Result Pattern with code `Employee.NotYetHired`, mapped to HTTP `409 Conflict`. Compare calendar year and month, not the exact hire day. The hire month passes this check, subject to the other eligibility rules; this does not define partial-month pay.
 - **BA-005: Full monthly amounts without proration.** Use the full monthly base salary and fixed allowances for every eligible payroll month, including the hire month regardless of the hiring day. Do not apply daily proration, working-day calculations, attendance adjustments, or partial-month deductions. BA-003 and BA-004 eligibility rules continue to apply.
-- **BA-006: Itemized monthly amounts.** Use reusable `AllowanceType`/`DeductionType` categories and `EmployeeAllowance`/`EmployeeDeduction` items with employee-specific, non-negative fixed monthly amounts. Prevent duplicate types per employee. Aggregate items for gross/net calculation and display each item on the payslip. Income tax and social insurance are calculated separately, never stored as employee deduction items.
+- **BA-006: Departments and itemized monthly amounts (revised).** Use four business entities: `Employee`, `Department`, `PayComponentType`, and `EmployeePayComponent`. Employee references `DepartmentId`. Reusable pay component types have a `PayComponentKind` of `Allowance` or `Deduction`; each employee/type association holds a non-negative fixed monthly amount and cannot be duplicated. Departments and types are seeded and read-only. Aggregate by kind and show every item on the payslip; income tax and insurance remain separate calculated deductions.
 - **BA-007: Monetary precision and rounding.** Use `decimal` for monetary calculations and validate inputs to a maximum of two decimal places, with consistent database monetary scale of two. Sum unrounded tax-bracket contributions before rounding total tax once, and round calculated social insurance once, using `Math.Round(amount, 2, MidpointRounding.AwayFromZero)`. Derive net pay from the rounded tax/insurance and itemized monetary inputs so displayed payslip amounts reconcile exactly; no separate rounding service is needed.
 - **BA-008: Simple configurable social insurance.** Calculate social insurance as base monthly salary multiplied by a configurable rate, rounded under BA-007. Support an optional cap but leave it disabled by default. No insurance-specific entities, management screens, additional services, or complex rules are required.
 
@@ -22,7 +22,9 @@ The payroll calculation engine will remain independent of persistence. Applicati
 
 Keep salary/allowance inputs separate from the core tax, insurance, and net-pay calculation so future proration can adjust those inputs without rewriting the engine. Do not add proration-specific abstractions or a proration implementation for this future possibility.
 
-The itemized model is an explicitly approved choice over two stored aggregate totals; see [ADR-0002](docs/adr/0002-itemized-employee-payroll-inputs.md). It adds no history, effective dates, percentage-based allowances, or approval workflows.
+The four-entity model supersedes the former five-entity design while retaining itemization; see [ADR-0003](docs/adr/0003-unified-pay-components-and-departments.md). It adds no history, effective dates, percentage-based allowances, or approval workflows. All other approved business assumptions remain unchanged.
+
+Keep tax brackets, social insurance rate, and the default-disabled optional cap in `appsettings.json`, bound through `PayrollOptions` and `TaxBracketOptions` using the .NET Options Pattern and startup validation. Supply ordinary rule values to `PayrollCalculator`; it must not depend on EF Core, `IConfiguration`, or `IOptions`. No `IsTaxable`, `TaxScheme`, `PayrollPolicy`, or `TaxBracket` database entities are introduced. This is the approved target design, pending implementation.
 
 Frontend state uses native Angular Signals, with Angular Services for API communication and RxJS for asynchronous operations where appropriate. Keep state local to components; use a feature-scoped service for shared state only when necessary. Do not introduce NgRx, NgRx Signal Store, or unnecessary state-management abstractions.
 
@@ -40,6 +42,8 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 - [Requirements analysis](docs/requirements-analysis.md)
 - [Specification handoff](docs/specification-handoff.md)
 - [Implementation specification](docs/implementation-specification.md)
+- [Approved redesign and implementation impact](docs/domain-redesign-impact.md)
+- [AI-assisted redesign session record](ai-usage/domain-redesign-session.md)
 - [AI-assisted analysis session record](ai-usage/requirements-analysis-session.md)
 - [AI-assisted specification session record](ai-usage/implementation-specification-session.md)
 

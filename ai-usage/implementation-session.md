@@ -1,6 +1,8 @@
 # Approved specification implementation session
 
-Started: 2026-12-10 (Africa/Cairo). Assistant: Codex. Status: implementation in progress.
+Started: 2026-12-10 (Africa/Cairo). Assistant: Codex. Status: resumed under explicit approval of the four-entity redesign. See [resumption authorization](redesign-implementation-session.md) for the current scope and restrictions. Local commits/merges into integration and updating the six existing issue bodies are authorized; pushing, PRs, develop/main merges, and issue closure remain prohibited.
+
+Pause checkpoint: #1 integrated at 0ced9ed; #2 has preserved uncommitted partial work in its isolated feature worktree, and its implementer ended with a usage-limit error and was closed. #3–#6 had not started. The request quoted below is historical; its five-entity constraint is superseded by ADR-0003. The pause was subsequently lifted by explicit approval. See [redesign session](domain-redesign-session.md), [ADR-0003](../docs/adr/0003-unified-pay-components-and-departments.md), and [impact review](../docs/domain-redesign-impact.md).
 
 ## User request
 

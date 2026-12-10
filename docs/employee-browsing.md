@@ -1,6 +1,8 @@
 # Employee browsing (issue #1)
 
-This slice provides `GET /employees`, the lazy `/employees` Angular route, and an opt-in fictional sample seed. Creation, editing, deletion, item catalogs, and payslips belong to later tickets. The approved five-entity design and BA-001–BA-008 are unchanged; this migration introduces only the Employee list foundation and the pre-existing User model. There were no earlier migrations to extend.
+This slice provides `GET /employees`, the lazy `/employees` Angular route, and an opt-in fictional sample seed. Creation, editing, deletion, item catalogs, and payslips belong to later tickets. Its initial migration introduces only Employee and the pre-existing User model; there were no earlier migrations to extend when #1 was implemented.
+
+**Redesign checkpoint:** this page documents the original #1 contract, including its free-text Department. The approved target uses DepartmentId and departmentName, as specified in [the revised specification](implementation-specification.md). Local adaptation is now authorized; this page must be updated with its actual results. Preserve the initial migration and existing data, using the forward migration/backfill in [the impact review](domain-redesign-impact.md).
 
 ## Run locally
 
