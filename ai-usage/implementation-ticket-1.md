@@ -55,3 +55,58 @@ Additional verification extended the regression executable to **45/45**: relatio
 Final integrated SQL Server migration/index/collation acceptance, seeded browser smoke, and browser AXE/visual checks belong to the main agent per the user follow-up. This agent did not touch the shared isolated acceptance database, and does not claim those checks passed. SQLite relational checks cannot establish SQL Server-specific uniqueness/collation behavior. Automated UI checks run in jsdom, not a full browser. The opt-in local seed is not intended for concurrent application instances. The pre-existing AutoMapper nullable warning remains. No tests were skipped or disabled.
 
 The completed file inventory is available in the local feature commit (`git show --stat`/`--name-status`); no unrelated user changes were present or discarded. Commit/merge-up and final repeated checks are recorded below after execution.
+
+## Commit, merge-up, and final checks
+
+- Implementation commit: `3e33fac` — `feat(employees): browse and search seeded employees (#1)`.
+- Merged integration tip `fbf6980cbd552fe3eb2496eec71c526975c873f3` into the feature branch; merge commit `dbc4acb4b485b46117dd3b46f1e92e0395fff111`. No conflicts. Integration itself was not modified. Verified integration is an ancestor of feature HEAD.
+- After merge-up, `dotnet build BackEnd/EmployeeManagement.sln --no-restore --nologo`: PASS, 0 errors, 1 pre-existing CS8618 warning in AutoMapperExtensions.Mapper.
+- After merge-up, `dotnet test BackEnd/Unit.Tests/Unit.Tests.csproj --no-build --no-restore --nologo`: PASS 12/12, 0 failed/skipped.
+- After merge-up, `dotnet run --project BackEnd/Application.Tests/Application.Tests.csproj --no-build --no-restore`: PASS 45/45.
+- After merge-up, `dotnet-ef migrations has-pending-model-changes --project BackEnd/Infrastructure --startup-project BackEnd/Infrastructure --no-build`: PASS, no pending model changes.
+- After merge-up, frontend `npm test -- --watch=false`: PASS 5/5 in 2 files; `npm run build`: PASS, 271.29 kB initial bundle, lazy employee chunk, 0 prerendered routes.
+- `git diff --check`: PASS after correcting trailing blank lines found when newly created files were first staged. Final staging used named intended paths only. No confidential files were included.
+- Browser/AXE and SQL Server acceptance remain the explicitly assigned main-agent handoff; no results are invented. There is no remaining implementation blocker for this slice.
+
+## Ticket file inventory
+
+Implementation commit: 23 added, 13 modified, 0 deleted files. The merge-up separately introduced the coordinator's existing ai-usage/implementation-session.md record.
+
+```text
+A	BackEnd/Application.Tests/EmployeeBrowseTests.cs
+M	BackEnd/Application.Tests/Program.cs
+A	BackEnd/Application/UseCases/Employees/Queries/GetEmployees/GetEmployeesQuery.cs
+A	BackEnd/Application/UseCases/Employees/Queries/GetEmployees/GetEmployeesQueryHandler.cs
+A	BackEnd/Domain/Entities/Employees/Employee.cs
+M	BackEnd/EmployeeManagement.sln
+M	BackEnd/Infrastructure/Database/ApplicationDbContext.cs
+A	BackEnd/Infrastructure/Database/ApplicationDbContextFactory.cs
+A	BackEnd/Infrastructure/Database/EmployeeSeed.cs
+A	BackEnd/Infrastructure/Database/EntityTypeConfiguration/EmployeeConfiguration.cs
+A	BackEnd/Infrastructure/Database/Migrations/20261210142413_InitialEmployeeBrowse.Designer.cs
+A	BackEnd/Infrastructure/Database/Migrations/20261210142413_InitialEmployeeBrowse.cs
+A	BackEnd/Infrastructure/Database/Migrations/ApplicationDbContextModelSnapshot.cs
+M	BackEnd/Infrastructure/DependencyInjection.cs
+A	BackEnd/Unit.Tests/EmployeeListQueryTests.cs
+A	BackEnd/Unit.Tests/GetEmployeesTests.cs
+A	BackEnd/Unit.Tests/Unit.Tests.csproj
+A	BackEnd/Web.Api/Contracts/Employees/EmployeePageResponse.cs
+A	BackEnd/Web.Api/Controllers/EmployeesController.cs
+M	BackEnd/Web.Api/Program.cs
+M	FrontEnd/EmployeeManagement/angular.json
+A	FrontEnd/EmployeeManagement/proxy.conf.json
+M	FrontEnd/EmployeeManagement/src/app/app.config.ts
+M	FrontEnd/EmployeeManagement/src/app/app.html
+M	FrontEnd/EmployeeManagement/src/app/app.routes.server.ts
+M	FrontEnd/EmployeeManagement/src/app/app.routes.ts
+M	FrontEnd/EmployeeManagement/src/app/app.spec.ts
+M	FrontEnd/EmployeeManagement/src/app/app.ts
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-api.ts
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.css
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.html
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.spec.ts
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.ts
+M	README.md
+A	ai-usage/implementation-ticket-1.md
+A	docs/employee-browsing.md
+```
