@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The department-based employee list, creation, current detail, and read-only department/component catalogs are integrated. Issue #3 adds atomic employee editing through PUT and the shared Angular form on its feature branch, ready for coordinator integration. Deletion, payslips, and full integrated acceptance remain separate tickets. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), [editing contract and verification](docs/employee-editing.md), and the [issue #3 AI record](ai-usage/implementation-ticket-3.md).
+The department-based employee list, creation, current detail, read-only department/component catalogs, and soft deletion are integrated. Issue #3 adds atomic employee editing through PUT and the shared Angular form on its feature branch, ready for coordinator integration. Payslips and full integrated acceptance remain separate tickets. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), [editing contract and verification](docs/employee-editing.md), [soft deletion](docs/employee-soft-delete.md), and the [issue #3 AI record](ai-usage/implementation-ticket-3.md).
 
 ## Approved business assumptions
 
