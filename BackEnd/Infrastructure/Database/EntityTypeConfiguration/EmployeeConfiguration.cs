@@ -1,0 +1,22 @@
+using Domain.Entities.Employees;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Database.EntityTypeConfiguration;
+
+public sealed class EmployeeConfiguration : BaseEntityConfiguration<Employee>
+{
+    public override void Configure(EntityTypeBuilder<Employee> builder)
+    {
+        base.Configure(builder);
+        builder.ToTable("Employees");
+        builder.Property(employee => employee.FullName).IsRequired().HasMaxLength(100);
+        builder.Property(employee => employee.Email).IsRequired().HasMaxLength(256);
+        builder.HasIndex(employee => employee.Email).IsUnique();
+        builder.Property(employee => employee.JobTitle).IsRequired().HasMaxLength(100);
+        builder.Property(employee => employee.Department).IsRequired().HasMaxLength(100);
+        builder.Property(employee => employee.HireDate).HasColumnType("date");
+        builder.Property(employee => employee.BaseMonthlySalary).HasPrecision(18, 2);
+        builder.Property(employee => employee.Status).HasConversion<string>().HasMaxLength(8);
+    }
+}
