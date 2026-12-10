@@ -159,3 +159,26 @@ Include relevant OpenAPI/documentation and AI-usage updates, affected builds, es
 - `npm run build`: PASS; browser/server builds, initial bundle **293.60 kB**, 0 prerendered static routes, no reported build warnings.
 - `git diff --check`: PASS. Manually reviewed the focused production/test diff for transaction ownership, tracking, catalog preservation, safe errors, cancellation propagation, observable cleanup, focus and additive shared-file changes. No dependency/schema changes or unrelated edits.
 - Initial worktree was clean at a9a45ae. First integration merge was a fast-forward to **6b89447**, bringing coordinator #2 evidence only. Current integration evidence **f055e14** will be merged into the feature before final handoff; never into integration by this implementer.
+
+## Final integration merge and repeated affected checks
+
+Implementation commit: **f3113b7** (`feat(employees): soft-delete employees with list confirmation`). Merged current `integration/employee-payroll` **f055e144d05a09f0e9a3c61b86a53e13cea03167** into the feature at **a658416**. Merge was conflict-free and brought only the coordinator's AI acceptance record. Integration itself was not modified. The feature contains the current integration ancestor; all sibling work already on integration was preserved.
+
+Actual checks repeated after that merge:
+
+| Check | Actual result |
+| --- | --- |
+| `dotnet build BackEnd/EmployeeManagement.sln --no-restore` | PASS; 0 errors, 1 pre-existing CS8618 warning in AutoMapperExtensions.Mapper |
+| `dotnet test BackEnd/Unit.Tests/Unit.Tests.csproj --no-build` | PASS 32/32, 0 skipped |
+| `dotnet run --project BackEnd/Application.Tests/Application.Tests.csproj --no-build` | PASS 51/51 |
+| `npm test -- --watch=false` in FrontEnd/EmployeeManagement | PASS 13/13 in 3 files |
+| `npm run build` in FrontEnd/EmployeeManagement | PASS; browser/server bundles, 293.60 kB initial, 0 prerendered static routes |
+| `git diff --check` / current-integration ancestor check | PASS; clean working tree before this final record-only addition |
+
+This final evidence update changes documentation only; it does not change the validated production/test code. Six files created, nine modified, none deleted by this slice; exact manifest above. No migration or additional dependency. All existing suites preserved.
+
+## Handoff and explicit limitations
+
+Ready for a coordinator merger to merge the feature into integration. Do not treat this feature-side merge as self-integration. Shared controller/service/list changes are additive. The employee repository's existing GetByIdForUpdateAsync now includes current pay components; preserve that graph-loading behavior alongside #3's edit implementation when integrating. #5 owns the payslip endpoint, including deleted-employee 404; no payslip code was added here.
+
+This implementer did **not** run rendered browser/AXE or SQL Server acceptance and made **no** shared SQL database writes. Coordinator-reported #2 browser/AXE evidence is recorded only as received, not claimed as this agent's execution. Full integrated browser/keyboard/AXE, SQL Server-specific uniqueness/409 and deleted-employee payslip acceptance remain coordinator/#6 work. SQLite unique-index rejection is not proof of SQL Server-specific index/error behavior. The existing nullable warning remains. No push, PR, GitHub write/issue closure, develop/main merge, PDF operation, database reset or other-worktree edit was performed.
