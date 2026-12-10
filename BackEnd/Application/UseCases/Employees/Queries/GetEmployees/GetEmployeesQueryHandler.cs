@@ -14,7 +14,7 @@ public sealed class GetEmployeesQueryHandler(IPaginationService pagination)
         var search = request.Search?.Trim().ToUpperInvariant();
         return await pagination.CreateAsync<Employee, EmployeeSummary>(
             employee => new EmployeeSummary(employee.Id, employee.FullName, employee.Email,
-                employee.JobTitle, employee.Department, employee.HireDate, employee.BaseMonthlySalary,
+                employee.JobTitle, employee.DepartmentId, employee.Department.Name, employee.HireDate, employee.BaseMonthlySalary,
                 employee.Status.ToString()),
             request.PageSize, request.PageNumber,
             string.IsNullOrEmpty(search) ? null : employee => employee.FullName.ToUpper().Contains(search),
