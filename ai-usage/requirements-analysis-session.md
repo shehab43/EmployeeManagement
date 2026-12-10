@@ -2,6 +2,8 @@
 
 Date: 2026-12-10. Assistant: Codex. Status: requirements analysis concluded; specification handoff prepared.
 
+Subsequent decision: the user approved a four-entity redesign of BA-006 on 2026-12-10; see [the redesign session](domain-redesign-session.md) and ADR-0003. Original prompts/approvals below remain historical records and do not override the revised model.
+
 ## User prompt
 
 ```text

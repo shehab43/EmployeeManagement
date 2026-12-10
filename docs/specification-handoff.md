@@ -1,8 +1,8 @@
 # Specification handoff
 
-Requirements analysis concluded on 2026-12-10 by user instruction. The next phase is a concise implementation specification, not code implementation or a renewed exhaustive interview.
+Requirements analysis concluded on 2026-12-10. After pausing implementation to review the four-entity redesign, the user approved the revised target and authorized local implementation resumption. This handoff is finalized without reopening the business interview.
 
-Specification approved and finalized on 2026-12-10 with review notes and the Angular state-management decision incorporated: [implementation specification](implementation-specification.md). The handoff requirements below are retained as the original scope of that document; no source implementation has been performed.
+The [implementation specification](implementation-specification.md) incorporates the approved redesign, existing review constraints, and native Angular Signals decision. [The impact review](domain-redesign-impact.md) records the actual integration/worktree state, affected issue scope, and remaining verification.
 
 ## Sources and scope
 
@@ -11,14 +11,14 @@ Specification approved and finalized on 2026-12-10 with review notes and the Ang
 - [Glossary](../GLOSSARY.md) and existing ADRs: established vocabulary and approved design context.
 - Root/nested AGENTS.md and docs/agents configuration continue to apply.
 
-Prioritize employee CRUD with validation, paginated search/filter, an itemized monthly payslip API and UI, configurable progressive tax and simple social insurance, isolated unit tests, and required submission documentation. Preserve the user-selected five-entity payroll input model and the existing Clean Architecture/CQRS/MediatR stack.
+Prioritize employee CRUD with validation, paginated search/filter, an itemized monthly payslip API and UI, configurable progressive tax and simple social insurance, isolated unit tests, and required submission documentation. Use Employee, Department, PayComponentType, and EmployeePayComponent, following [ADR-0003](adr/0003-unified-pay-components-and-departments.md), which supersedes ADR-0002. Preserve the existing Clean Architecture/CQRS/MediatR stack.
 
 ## Specification deliverables
 
 1. Map mandatory requirements and BA-001 through BA-008 to concise acceptance criteria.
-2. Define the five entities' minimum fields, relationships, monetary precision, and uniqueness constraints; avoid extra entities or workflows.
-3. Define employee CRUD/list, minimal reusable-type lookup, employee item editing, and payslip request/response contracts using the existing error-handling conventions. Reusable types can be seeded; do not infer separate type-management screens from their existence.
-4. Describe calculation order and configuration shape: tax on monthly gross, item aggregation, base-salary insurance, default-disabled optional cap, single rounding of tax/insurance, and exact displayed reconciliation.
+2. Define the four business entities, required Employee.DepartmentId, PayComponentKind enum (Allowance/Deduction), and non-negative fixed EmployeePayComponent amounts unique per employee/type. Keep consistent monetary precision and existing soft deletion/transaction infrastructure; avoid extra entities or workflows.
+3. Define employee CRUD/list, read-only seeded department/type lookups, one payComponents write collection, and itemized payslip contracts using existing error handling. Catalogs have no management screens or write endpoints. Resolve labels/kind from the catalog on the backend.
+4. Preserve calculation order: tax on monthly gross, aggregation by component kind, base-salary insurance, default-disabled optional cap, single rounding of tax/insurance, and exact displayed reconciliation. Keep configuration in appsettings.json through PayrollOptions/TaxBracketOptions with .NET Options Pattern and startup validation; pass ordinary inputs to PayrollCalculator without configuration-provider/persistence dependencies. No IsTaxable, TaxScheme, PayrollPolicy, or TaxBracket database entities.
 5. Record simple implementation defaults for remaining details instead of additional interview rounds. Clearly label illustrative rates/brackets and the optional maximum-deduction-cap interpretation; do not imply statutory payroll compliance or separate approval of defaults.
 6. Choose a mainstream backend unit-test framework and preserve existing regression coverage. Select representative tests for validation, progressive tax boundaries, item aggregation, insurance, approved eligibility rules, and rounding/reconciliation; consolidate repetitive analysis scenarios.
 7. Give a short incremental implementation/verification sequence covering backend, frontend, seed/migration approach, OpenAPI, setup/configuration examples, README, and AI transparency records.
@@ -27,6 +27,8 @@ Prioritize employee CRUD with validation, paginated search/filter, an itemized m
 
 No historical snapshots, effective dates, finalized payroll workflow, attendance, proration, percentage allowances, approvals, insurance management, speculative abstractions, or separate read/write databases. Authentication and other assessment bonuses are outside the mandatory implementation sequence unless later requested.
 
-Keep financial calculations independent of persistence and HTTP using ordinary explicit inputs; no additional rounding or insurance service is needed. Existing approved decisions remain unchanged.
+Keep financial calculations independent of persistence and HTTP using ordinary explicit inputs; no additional rounding or insurance service is needed. Only BA-006 and the former schema decision are superseded; BA-001–BA-005 and BA-007–BA-008 remain unchanged. Preserve API-boundary monetary strings, native Angular Signals, Angular Services, and appropriate RxJS; no NgRx.
 
-This handoff is preparation only. Source implementation, GitHub issue creation, commits, and pushes are prohibited in the current documentation/review phase until explicit user approval is provided for the respective action. This phase boundary is not a permanent restriction on future approved work. Builds and tests have not been run because only documentation changed.
+Issue #1 was integrated locally under the prior department model, and #2 has uncommitted partial work in its isolated worktree; #3–#6 have not started. Preserve all work and the applied migration. Plan an additive department backfill and review the unapplied old-model #2 migration before adapting it; no database reset.
+
+The documentation-only review ran no builds/application tests; prior #1 results do not verify the revised model. Subsequent explicit authorization permits updating the six existing issue bodies (preserving numbers/labels/blockers), a separate documentation commit, TDD implementation in isolated worktrees, local commits, and integration merges. Verify #1 adaptation before resuming preserved #2 work. Do not push, create PRs, merge into develop/main, or close issues until approved. Never publish, commit, or attach the confidential assessment PDF.

@@ -30,6 +30,8 @@ internal static class EmployeeBrowseTests
     [
         ("Employee list monetary JSON preserves SQL limit and two decimal places", Money),
         ("Employee sample seed is repeatable and preserves existing rows", Seed),
+        ("Department and employee seed retains changed and deleted values and audits", SeedRetention),
+        ("Department FK rejects missing membership without cascade deletion", DepartmentForeignKey),
         ("Employee list uses relational filtering, stable paging and read-only pipeline", RelationalList),
         ("HTTP employee list returns typed summaries and consistent pagination problems", HttpList)
     ];
@@ -72,7 +74,11 @@ internal static class EmployeeBrowseTests
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var employee = json.RootElement.GetProperty("items")[0];
             if ((int)response.StatusCode != 200 || employee.GetProperty("fullName").GetString() != "Alice Morgan"
-                || employee.GetProperty("baseMonthlySalary").GetString() != "10000.00")
+                || employee.GetProperty("baseMonthlySalary").GetString() != "10000.00"
+                || !employee.TryGetProperty("departmentId", out var departmentId)
+                || departmentId.GetGuid() != Guid.Parse("20000000-0000-0000-0000-000000000001")
+                || employee.GetProperty("departmentName").GetString() != "Engineering"
+                || employee.TryGetProperty("department", out _))
                 throw new InvalidOperationException("Employee list HTTP response was incorrect");
             foreach (var query in new[] { "pageNumber=0", "pageSize=101", "pageNumber=2147483647&pageSize=100", "pageSize=oops" })
             {
@@ -121,7 +127,9 @@ internal static class EmployeeBrowseTests
             || !page.Value.HasPreviousPage || page.Value.HasNextPage)
             throw new InvalidOperationException("Relational paging included deleted rows or had unstable ordering");
         var search = await sender.Send(new GetEmployeesQuery(1, 20, "  aLiCe  "));
-        if (search.Value.Items.Single().FullName != "Alice Morgan")
+        if (search.Value.Items.Single().FullName != "Alice Morgan"
+            || search.Value.Items.Single().DepartmentId != Guid.Parse("20000000-0000-0000-0000-000000000001")
+            || search.Value.Items.Single().DepartmentName != "Engineering")
             throw new InvalidOperationException("Relational name search failed");
         var empty = await sender.Send(new GetEmployeesQuery(1, 20, "unmatched"));
         if (empty.Value.Items.Count != 0 || empty.Value.PageCount != 0)
@@ -155,16 +163,127 @@ internal static class EmployeeBrowseTests
         await context.Database.EnsureCreatedAsync();
         await EmployeeSeed.SeedAsync(context);
         var first = await context.Employees.OrderBy(employee => employee.Id).FirstAsync();
-        context.Entry(first).Property(employee => employee.Department).CurrentValue = "Changed locally";
+        first.JobTitle = "Changed locally";
         await context.SaveChangesAsync();
         await EmployeeSeed.SeedAsync(context);
-        if (await context.Employees.CountAsync() != 3 || first.Department != "Changed locally")
+        if (await context.Employees.CountAsync() != 3 || first.JobTitle != "Changed locally")
             throw new InvalidOperationException("Seed duplicated or overwrote employee data");
         context.Employees.Remove(first);
         await context.SaveChangesAsync();
         await EmployeeSeed.SeedAsync(context);
         if (await context.Employees.CountAsync() != 2)
             throw new InvalidOperationException("Seed restored a removed sample");
+    }
+
+    public static async Task<int> SqlAcceptance()
+    {
+        const string database = "EmployeePayroll_Acceptance_20261210_1a2604f";
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+            ?? throw new InvalidOperationException("Explicit acceptance connection required");
+        var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
+        if (connection.InitialCatalog != database || connection.DataSource != "localhost")
+            throw new InvalidOperationException("Only the assigned acceptance database is authorized");
+        await using var context = new ApplicationDbContext(
+            new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connectionString).Options, new HttpContextAccessor());
+        if ((await context.Database.GetPendingMigrationsAsync()).Any())
+            throw new InvalidOperationException("Acceptance migrations are pending");
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        try
+        {
+            async Task<string> Snapshot() => JsonSerializer.Serialize(new {
+                Employees = await context.Employees.IgnoreQueryFilters().AsNoTracking().OrderBy(employee => employee.Id).ToArrayAsync(),
+                Departments = await context.Departments.IgnoreQueryFilters().AsNoTracking().OrderBy(department => department.Id).ToArrayAsync()
+            });
+            var before = await Snapshot();
+            await EmployeeSeed.SeedAsync(context);
+            context.ChangeTracker.Clear();
+            await EmployeeSeed.SeedAsync(context);
+            context.ChangeTracker.Clear();
+            if (before != await Snapshot() || await context.Employees.IgnoreQueryFilters().CountAsync() != 3)
+                throw new InvalidOperationException("SQL seed changed retained employees/departments or audits");
+            var alice = await context.Employees.SingleAsync(employee => employee.FullName == "Alice Morgan");
+            alice.JobTitle = "Transactional retention fixture";
+            alice.BaseMonthlySalary = 9999999999999999.99m;
+            await context.SaveChangesAsync();
+            context.Employees.Remove(alice);
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+            var deleted = await Snapshot();
+            await EmployeeSeed.SeedAsync(context);
+            context.ChangeTracker.Clear();
+            await EmployeeSeed.SeedAsync(context);
+            context.ChangeTracker.Clear();
+            if (deleted != await Snapshot() || await context.Employees.CountAsync() != 2)
+                throw new InvalidOperationException("SQL seed changed/restored deleted values or audits");
+            Console.WriteLine("PASS SQL Server: 3 retained employees; repeated seed preserves all values/audits, including modified soft-deleted employee (rolled back)");
+        }
+        finally { await transaction.RollbackAsync(); }
+        return 0;
+    }
+
+    private static async Task SeedRetention()
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var context = new ApplicationDbContext(
+            new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options, new HttpContextAccessor());
+        await context.Database.EnsureCreatedAsync();
+        // A retained catalog name with a non-sample ID must be reused, not overwritten.
+        var engineering = new Domain.Entities.Departments.Department
+            { Id = Guid.Parse("30000000-0000-0000-0000-000000000001"), Name = "Engineering" };
+        context.Departments.Add(engineering);
+        await context.SaveChangesAsync();
+        await EmployeeSeed.SeedAsync(context);
+        var alice = await context.Employees.SingleAsync(employee => employee.FullName == "Alice Morgan");
+        if (alice.DepartmentId != engineering.Id)
+            throw new InvalidOperationException("Seed did not reuse the retained department ID");
+        alice.JobTitle = "Retained title";
+        alice.BaseMonthlySalary = 9999999999999999.99m;
+        alice.Status = EmployeeStatus.Inactive;
+        var finance = await context.Departments.SingleAsync(department => department.Name == "Finance");
+        finance.Name = "Retained department";
+        await context.SaveChangesAsync();
+        context.Employees.Remove(alice);
+        var people = await context.Departments.SingleAsync(department => department.Name == "People");
+        people.IsDeleted = true;
+        people.DeletedAt = new DateTime(2022, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        async Task<string> Snapshot() => JsonSerializer.Serialize(new {
+            Employees = await context.Employees.IgnoreQueryFilters().AsNoTracking().OrderBy(employee => employee.Id).ToArrayAsync(),
+            Departments = await context.Departments.IgnoreQueryFilters().AsNoTracking().OrderBy(department => department.Id).ToArrayAsync()
+        });
+        var before = await Snapshot();
+        await EmployeeSeed.SeedAsync(context);
+        context.ChangeTracker.Clear();
+        await EmployeeSeed.SeedAsync(context);
+        context.ChangeTracker.Clear();
+        if (before != await Snapshot())
+            throw new InvalidOperationException("Repeated seed changed retained values, deletion state, IDs or audit fields");
+    }
+
+    private static async Task DepartmentForeignKey()
+    {
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var context = new ApplicationDbContext(
+            new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options, new HttpContextAccessor());
+        await context.Database.EnsureCreatedAsync();
+        await EmployeeSeed.SeedAsync(context);
+        try
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE Employees SET DepartmentId = '90000000-0000-0000-0000-000000000009'");
+            throw new InvalidOperationException("Missing department FK was accepted");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException error) when (error.SqliteErrorCode == 19) { }
+        try
+        {
+            await context.Database.ExecuteSqlRawAsync("DELETE FROM Departments");
+            throw new InvalidOperationException("Department deletion cascaded through employees");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException error) when (error.SqliteErrorCode == 19) { }
+        if (await context.Employees.CountAsync() != 3)
+            throw new InvalidOperationException("FK checks changed employees");
     }
 
     private static Task Money()
@@ -174,9 +293,9 @@ internal static class EmployeeBrowseTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
             var page = new PageinatedList<EmployeeSummary>([
-                new(Guid.NewGuid(), "Example", "example@example.test", "Engineer", "Engineering",
+                new(Guid.NewGuid(), "Example", "example@example.test", "Engineer", Guid.Parse("20000000-0000-0000-0000-000000000001"), "Engineering",
                     new(2020, 1, 1), 9999999999999999.99m, "Active"),
-                new(Guid.NewGuid(), "Second", "second@example.test", "Engineer", "Engineering",
+                new(Guid.NewGuid(), "Second", "second@example.test", "Engineer", Guid.Parse("20000000-0000-0000-0000-000000000001"), "Engineering",
                     new(2020, 1, 1), 10000m, "Inactive")], 1, 20, 2);
             var json = JsonSerializer.Serialize(EmployeePageResponse.From(page), new JsonSerializerOptions(JsonSerializerDefaults.Web));
             using var document = JsonDocument.Parse(json);

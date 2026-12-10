@@ -9,7 +9,7 @@ public sealed record GetEmployeesQuery(int PageNumber = 1, int PageSize = 20, st
     : IRequest<Result<PageinatedList<EmployeeSummary>>>;
 
 public sealed record EmployeeSummary(Guid Id, string FullName, string Email, string JobTitle,
-    string Department, DateOnly HireDate, decimal BaseMonthlySalary, string Status);
+    Guid DepartmentId, string DepartmentName, DateOnly HireDate, decimal BaseMonthlySalary, string Status);
 
 public sealed class GetEmployeesQueryValidator : AbstractValidator<GetEmployeesQuery>
 {

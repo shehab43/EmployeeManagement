@@ -1,7 +1,7 @@
 # Requirements analysis
 
 Source: [Interface Full-Stack Code Assessment (2026)](Interface_Code_Assessment_2026.pdf), pages 1-5.
-Session started and concluded: 2026-12-10. Status: requirements analysis complete; ready for specification. No implementation performed.
+Analysis concluded on 2026-12-10; specification subsequently approved and implementation started. BA-006 is revised for the user-approved redesign. The user approved the updated specification and local implementation resumption after the documentation-only review; [implementation progress and impact](domain-redesign-impact.md) are recorded separately.
 
 ## Explicit assessment requirements
 
@@ -57,7 +57,9 @@ Session started and concluded: 2026-12-10. Status: requirements analysis complet
 - Docker, CI, structured logging, and health checks are bonuses.
 - Extensibility for future modules is a quality goal, not a requirement to implement leave or attendance.
 
-## Existing repository facts
+## Existing repository facts at the original analysis inspection
+
+Historical baseline below; it predates integrated issue #1 and the partial #2 work.
 
 - Backend: .NET 10, ASP.NET Core, EF Core/SQL Server, Clean Architecture projects, and MediatR pipelines.
 - Persistence, repositories, transactions, pagination, centralized soft deletion/auditing, Result handling, and Problem Details infrastructure exist.
@@ -79,7 +81,7 @@ See [specification handoff](specification-handoff.md) for the bounded next phase
 
 ## Scope review following Q5
 
-The assessment is the source of requirements. BA-001 through BA-005 are approved interpretations or assumptions, not additions to the PDF's explicit requirements; all remain in force. The subsequent BA-006 itemized model is an explicit user-approved modeling choice, not a claim that the assessment mandates those five entities.
+The assessment is the source of requirements. BA-001 through BA-005 are approved interpretations or assumptions, not additions to the PDF's explicit requirements; all remain in force. BA-006 is an explicit user-approved modeling choice, revised to four entities by [ADR-0003](adr/0003-unified-pay-components-and-departments.md); neither entity count is an explicit assessment requirement. The existing-code inventory above records the pre-implementation inspection, not the current integration state; see [current progress and redesign impact](domain-redesign-impact.md).
 
 | Existing decision | Scope review |
 | --- | --- |
@@ -234,34 +236,36 @@ These are planned scenarios, not implemented or executed tests. Use isolated tes
 
 Recorded in the README and glossary. No new ADR is needed: this is a business calculation policy with a simple extensibility constraint consistent with ADR-0001, rather than a new architectural mechanism.
 
-### BA-006: Itemized employee allowances and deductions
+### BA-006: Departments and itemized employee pay components
 
-Status: approved explicitly by the user on 2026-12-10, replacing the assistant's rejected proposal of two stored aggregate totals.
+Status: revised and approved explicitly by the user on 2026-12-10. This four-entity design supersedes the previous five-entity choice in ADR-0002; the original itemization requirement remains. BA-001–BA-005 and BA-007–BA-008 are unchanged.
 
-The assessment requires fixed allowances and other deductions but does not prescribe their data model or itemized display. The user selected the following model:
+The assessment requires employee department information, fixed allowances, and other deductions but does not prescribe their data model or itemized display. The user approved:
 
-- Entities: `Employee`, `AllowanceType`, `EmployeeAllowance`, `DeductionType`, and `EmployeeDeduction`.
-- Allowance and deduction types are reusable across employees. Each employee item references its type and holds that employee's fixed monthly amount; shared type does not imply shared amount.
-- Prevent duplicate allowance types for the same employee and duplicate deduction types for the same employee. Enforce with server-side validation and database uniqueness constraints as required by the repository's integrity rules.
-- Validate every employee item amount as non-negative; zero is valid.
-- The calculator aggregates employee allowance amounts for gross pay and employee deduction amounts for other deductions in net pay. Totals are derived from items rather than stored as two authoritative Employee totals.
-- Display each allowance and employee deduction individually on the payslip, with its type and amount.
-- Income tax and social insurance remain separately calculated deductions; they must not be stored as employee deduction items or counted twice.
-- Preserve BA-001 through BA-005 and persistence-independent calculation: load current inputs through application orchestration and calculate from supplied amounts/rules, without database access inside the calculator.
-- Do not introduce historical records, effective dates, percentage-based allowances, approval workflows, or abstractions beyond those needed by this model. No separate type-management workflow or screen is implied by the entity choice alone.
+- Business entities: `Employee`, `Department`, `PayComponentType`, and `EmployeePayComponent`. Employee references Department through `DepartmentId`.
+- A reusable PayComponentType has a `PayComponentKind` enum value of `Allowance` or `Deduction`. EmployeePayComponent references the employee and type and holds that employee's fixed, non-negative monthly amount; zero is valid and shared type does not imply shared amount.
+- Prevent duplicate pay component types for an employee through server-side validation and database uniqueness constraints. Different employees may use the same type with different amounts.
+- Seed departments and pay component types and expose only read-only lookups in this scope; no catalog management screens or mutation endpoints.
+- Derive gross from base salary plus Allowance-kind amounts, and other deductions from Deduction-kind amounts. Totals are not authoritative stored Employee fields. Display each item individually on the payslip, grouped by kind.
+- Income tax and social insurance remain calculated deductions, never assigned employee pay components or counted twice. All allowances still enter taxable gross under BA-001; do not introduce IsTaxable, TaxScheme, PayrollPolicy, or TaxBracket database entities.
+- Keep tax brackets, social insurance rate, and optional cap in `appsettings.json`. Bind `PayrollOptions` and `TaxBracketOptions` with the .NET Options Pattern and validate at startup. Application orchestration supplies plain values to the persistence/configuration-provider-independent `PayrollCalculator`.
+- Preserve eligibility, full-month amounts, progressive taxation, insurance, monetary transport/precision, and rounding decisions. No historical records, effective dates, percentages on employee items, approval workflows, or speculative abstractions.
 
 #### Focused BA-006 verification scenarios
 
 These are planned tests, not implemented or executed:
 
-- Multiple allowance and deduction items aggregate correctly; every item appears individually in the payslip, while tax and insurance are shown separately and deducted once.
-- Empty allowance/deduction collections contribute zero; zero-valued items are accepted; negative amounts are rejected.
-- Duplicate allowance or deduction type assignments for one employee are rejected; the same type is allowed for different employees with different amounts.
-- Income tax/social insurance cannot be supplied as fixed employee deduction items.
+- A valid seeded DepartmentId is required; unknown identifiers fail validation and list/detail display the referenced department name.
+- Seeded read-only type lookups supply valid kinds. Multiple employee components aggregate and display by their catalog kind; client-supplied labels/kinds cannot redefine catalog values.
+- Empty pay component collections contribute zero; zero amounts are accepted and negative/over-precision amounts are rejected.
+- Duplicate `(EmployeeId, PayComponentTypeId)` assignments fail; the same type is allowed for different employees with different amounts. Unknown types fail.
+- Income tax/social insurance cannot be assigned as fixed items and appear separately, deducted once. Existing tax, insurance, eligibility, and rounding fixtures keep their expected results.
+- Invalid options fail startup; a valid final unbounded bracket and a null insurance cap are accepted. Calculator tests use plain supplied rules without configuration providers.
+- A forward migration/backfill preserves existing employee/department data; seeding remains idempotent and does not restore deleted employees. No database reset or applied-migration rewrite.
 
 Core calculation and validation tests remain isolated from real databases/networks. Database uniqueness enforcement belongs to persistence verification as needed, without adding a mandatory integration-test project solely for this decision.
 
-This explicitly approved model adds modest schema/UI work compared with aggregate totals. Record the schema trade-off once in [ADR-0002](adr/0002-itemized-employee-payroll-inputs.md); no additional extensibility pattern is implied.
+Record the superseding schema decision once in [ADR-0003](adr/0003-unified-pay-components-and-departments.md). These revised scenarios are requirements, not claims that executable tests have passed. The user has approved the [impact review](domain-redesign-impact.md), updates to the six existing issues, and local implementation resumption; record test results only when executed.
 
 ### BA-007: Monetary precision and rounding
 

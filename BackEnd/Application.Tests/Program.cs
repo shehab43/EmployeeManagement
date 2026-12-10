@@ -11,6 +11,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+// The SQL integration check is explicit and separate from the default regressions.
+if (args.Contains("--sql-department-acceptance")) return await EmployeeBrowseTests.SqlAcceptance();
+
 // Run all tests with dotnet run --project BackEnd/Application.Tests.
 var tests = new (string Name, Func<Task> Run)[]
 {
