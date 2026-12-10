@@ -12,5 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <ProjectReference Include="../Application/Application.csproj" />
     <ProjectReference Include="../Domain/Domain.csproj" />
+    <ProjectReference Include="../Web.Api/Web.Api.csproj" />
   </ItemGroup>
 </Project>

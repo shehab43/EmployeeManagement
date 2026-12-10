@@ -225,6 +225,7 @@ internal static class EmployeeUpdateTests
             var lateFailure = new FailAfterWrite();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
             builder.Logging.ClearProviders();
+            builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
             builder.Services.AddPresentation(builder.Configuration);
             builder.Services.AddApplication(builder.Configuration);
             builder.Services.AddInfrastructure(builder.Configuration);

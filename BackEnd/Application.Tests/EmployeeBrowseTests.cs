@@ -41,6 +41,7 @@ internal static class EmployeeBrowseTests
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters"

@@ -35,6 +35,17 @@ export interface EmployeeWrite {
 export interface EmployeeDetail extends EmployeeSummary {
   readonly payComponents: readonly (PayComponentInput & { readonly payComponentTypeName: string; readonly kind: PayComponentKind })[];
 }
+export interface PayslipItem {
+  readonly payComponentTypeId: string;
+  readonly payComponentTypeName: string;
+  readonly amount: string;
+}
+export interface EmployeePayslipResult {
+  readonly employeeId: string; readonly fullName: string; readonly month: string;
+  readonly baseMonthlySalary: string; readonly allowances: readonly PayslipItem[]; readonly deductions: readonly PayslipItem[];
+  readonly totalAllowances: string; readonly grossPay: string; readonly incomeTax: string;
+  readonly socialInsurance: string; readonly totalOtherDeductions: string; readonly netPay: string;
+}
 @Service()
 export class EmployeeApi {
   private readonly http = inject(HttpClient);
@@ -50,6 +61,11 @@ export class EmployeeApi {
     return this.http.put<EmployeeDetail>(this.url + '/' + encodeURIComponent(id), employee);
   }
   detail(id: string): Observable<EmployeeDetail> { return this.http.get<EmployeeDetail>(this.url + '/' + encodeURIComponent(id)); }
+  payslip(id: string, month: string): Observable<EmployeePayslipResult> {
+    return this.http.get<EmployeePayslipResult>(this.url + '/' + encodeURIComponent(id) + '/payslip', {
+      params: new HttpParams().set('month', month),
+    });
+  }
   delete(id: string): Observable<void> { return this.http.delete<void>(this.url + '/' + encodeURIComponent(id)); }
   list(pageNumber: number, search: string): Observable<EmployeePage> {
     let params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', 20);

@@ -39,7 +39,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Pagination response contract is unchanged", Pagination)
 };
 var failures = 0;
-var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).ToArray();
+var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).Concat(EmployeePayslipApiTests.Cases).ToArray();
 foreach (var test in allTests)
 {
     try { await test.Run(); Console.WriteLine($"PASS {test.Name}"); }

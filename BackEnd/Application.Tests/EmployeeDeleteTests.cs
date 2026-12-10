@@ -31,6 +31,7 @@ internal static class EmployeeDeleteTests
         await connection.OpenAsync();
         var failure = new FailAfterWrite();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
         builder.Logging.ClearProviders();

@@ -1,0 +1,53 @@
+<main>
+  <header>
+    <a routerLink="/employees">Back to employees</a>
+    <h1>Monthly payslip</h1>
+    <p id="current-data-notice">Calculated using current employee data and current payroll rules. This is not a finalized payroll record or a historical snapshot.</p>
+  </header>
+  <form novalidate (submit)="calculate($event)">
+    <label for="month">Payroll month</label>
+    <p id="month-hint">Choose a month at or after the employee's hire month. Full monthly amounts apply.</p>
+    <div class="controls">
+      <input #monthInput id="month" type="month" required min="0001-01" max="9999-12" [value]="month()"
+        (input)="changeMonth(monthInput.value)" [attr.aria-invalid]="monthError()" aria-describedby="month-hint month-error" />
+      <button type="submit">Calculate payslip</button>
+    </div>
+    <p id="month-error" class="error" role="alert">@if (monthError()) { Select a valid month with a year from 0001 to 9999. }</p>
+  </form>
+  <section aria-labelledby="payslip-heading" aria-describedby="current-data-notice" [attr.aria-busy]="state().kind === 'loading'">
+    <h2 #resultHeading id="payslip-heading" tabindex="-1">Payslip result</h2>
+    <div role="status" aria-live="polite">@if (state().kind === 'loading') { <p>Calculating payslip…</p> }</div>
+    @if (state(); as result) {
+      @if (result.kind === 'failure') { <p role="alert" class="error">{{ result.message }}</p> }
+      @if (result.kind === 'ready') {
+        <h3>{{ result.payslip.fullName }} — <time [attr.datetime]="result.payslip.month">{{ result.payslip.month }}</time></h3>
+        <dl><div><dt>Base monthly salary</dt><dd>{{ result.payslip.baseMonthlySalary }}</dd></div></dl>
+        <section aria-label="Allowances">
+          <h3>Allowances</h3>
+          <dl>@for (item of result.payslip.allowances; track item.payComponentTypeId) {
+            <div><dt>{{ item.payComponentTypeName }}</dt><dd>{{ item.amount }}</dd></div>
+          }</dl>
+          @if (result.payslip.allowances.length === 0) { <p>No allowance items.</p> }
+        </section>
+        <section aria-label="Other deductions">
+          <h3>Other deductions</h3>
+          <dl>@for (item of result.payslip.deductions; track item.payComponentTypeId) {
+            <div><dt>{{ item.payComponentTypeName }}</dt><dd>{{ item.amount }}</dd></div>
+          }</dl>
+          @if (result.payslip.deductions.length === 0) { <p>No other deduction items.</p> }
+        </section>
+        <section aria-label="Payslip totals">
+          <h3>Totals</h3>
+          <dl>
+            <div><dt>Total allowances</dt><dd>{{ result.payslip.totalAllowances }}</dd></div>
+            <div><dt>Gross pay</dt><dd>{{ result.payslip.grossPay }}</dd></div>
+            <div><dt>Income tax</dt><dd>{{ result.payslip.incomeTax }}</dd></div>
+            <div><dt>Social insurance</dt><dd>{{ result.payslip.socialInsurance }}</dd></div>
+            <div><dt>Total other deductions</dt><dd>{{ result.payslip.totalOtherDeductions }}</dd></div>
+            <div class="net"><dt>Net pay</dt><dd>{{ result.payslip.netPay }}</dd></div>
+          </dl>
+        </section>
+      }
+    }
+  </section>
+</main>

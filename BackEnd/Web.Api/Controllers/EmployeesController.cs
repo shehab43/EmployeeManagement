@@ -13,6 +13,21 @@ namespace Web.Api.Controllers;
 [Route("employees")]
 public sealed class EmployeesController(ISender sender) : ControllerBase
 {
+    [HttpGet("{id}/payslip")]
+    [ProducesResponseType<EmployeePayslipResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetPayslip(Guid id,
+        [FromQuery, System.ComponentModel.Description("Required payroll month in strict yyyy-MM format; year 0001–9999.")] string? month,
+        CancellationToken cancellationToken)
+    {
+        var parsed = new EmployeePayslipRequest(month).ToQuery(id);
+        if (parsed.IsFailure) return parsed.ToProblemDetails();
+        var result = await sender.Send(parsed.Value, cancellationToken);
+        return result.IsSuccess ? Ok(EmployeePayslipResponse.From(result.Value)) : result.ToProblemDetails();
+    }
+
     [HttpPut("{id}")]
     [ProducesResponseType<EmployeeDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
