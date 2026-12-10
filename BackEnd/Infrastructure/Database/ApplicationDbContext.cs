@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Entities.Employees;
 using Domain.Entities.Users;
 using Infrastructure.Excetension;
 using Microsoft.AspNetCore.Http;
@@ -21,11 +22,15 @@ namespace Infrastructure.Database
    
 
         public DbSet<User> Users { get; set; }
+        public DbSet<Employee> Employees { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+            if (Database.IsSqlServer())
+                modelBuilder.Entity<Employee>().Property(employee => employee.Email)
+                    .UseCollation("Latin1_General_100_CI_AS");
             foreach (var entityType in modelBuilder.Model.GetEntityTypes()
                 .Where(type => type.BaseType is null && typeof(BaseEntity).IsAssignableFrom(type.ClrType)))
             {

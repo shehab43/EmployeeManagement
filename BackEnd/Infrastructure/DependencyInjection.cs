@@ -39,8 +39,7 @@ namespace Infrastructure
            var connectionString = configuration.GetConnectionString("DefaultConnection");
                services.AddDbContext<ApplicationDbContext>(options =>
                         options.UseSqlServer(connectionString).
-                        LogTo(log => Debug.WriteLine(log), LogLevel.Information).
-                        EnableSensitiveDataLogging());
+                        LogTo(log => Debug.WriteLine(log), LogLevel.Information));
                services.AddScoped<ITransactionManager, TransactionManager>();
                services.AddScoped<IPaginationService, PaginationService>();
                return services;

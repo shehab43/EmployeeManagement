@@ -1,0 +1,56 @@
+<main>
+  <header>
+    <h1>Employees</h1>
+    <p>Browse employment details and base monthly salaries.</p>
+  </header>
+  <form role="search" (submit)="search($event, nameSearch.value)">
+    <label for="name-search">Search by employee name</label>
+    <div class="search-controls">
+      <input #nameSearch id="name-search" type="search" autocomplete="off" />
+      <button type="submit">Search</button>
+    </div>
+  </form>
+  <section aria-label="Employee results" [attr.aria-busy]="state().kind === 'loading'">
+    <h2 #resultsHeading tabindex="-1">Employee results</h2>
+    <div role="status" aria-live="polite">
+      @if (state().kind === 'loading') { <p>Loading employees…</p> }
+      @if (state(); as result) {
+        @if (result.kind === 'ready' && result.page.items.length === 0) {
+          <p>No employees found. Try another name or clear the search.</p>
+        }
+      }
+    </div>
+    @if (state().kind === 'failure') {
+      <p role="alert">Employees could not be loaded. Check your connection and try again.</p>
+      <button type="button" (click)="retry()">Try again</button>
+    }
+    @if (state(); as result) {
+      @if (result.kind === 'ready') {
+        @if (result.page.items.length > 0) {
+          <ul class="employees">
+            @for (employee of result.page.items; track employee.id) {
+              <li>
+                <h3>{{ employee.fullName }}</h3>
+                <dl>
+                  <div><dt>Email</dt><dd>{{ employee.email }}</dd></div>
+                  <div><dt>Job title</dt><dd>{{ employee.jobTitle }}</dd></div>
+                  <div><dt>Department</dt><dd>{{ employee.department }}</dd></div>
+                  <div><dt>Hire date</dt><dd><time [attr.datetime]="employee.hireDate">{{ employee.hireDate }}</time></dd></div>
+                  <div><dt>Base monthly salary</dt><dd class="salary">{{ employee.baseMonthlySalary }}</dd></div>
+                  <div><dt>Status</dt><dd>{{ employee.status }}</dd></div>
+                </dl>
+              </li>
+            }
+          </ul>
+        }
+        <nav aria-label="Employee pages">
+          <button data-testid="previous" type="button" [disabled]="!result.page.hasPreviousPage"
+            (click)="navigate(result.page.pageNumber - 1)">Previous</button>
+          <p role="status">Page {{ result.page.pageNumber }} of {{ result.page.pageCount || 1 }}</p>
+          <button data-testid="next" type="button" [disabled]="!result.page.hasNextPage"
+            (click)="navigate(result.page.pageNumber + 1)">Next</button>
+        </nav>
+      }
+    }
+  </section>
+</main>

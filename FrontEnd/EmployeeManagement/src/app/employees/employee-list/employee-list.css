@@ -1,0 +1,30 @@
+:host {
+  --ink: #182c3a;
+  --muted: #445665;
+  --accent: #13596b;
+  --line: #c9d5dd;
+  display: block;
+  color: var(--ink);
+  font: 1rem/1.5 "Segoe UI", sans-serif;
+}
+main { max-width: 76rem; margin: 0 auto; padding: 2rem 1rem; }
+header { border-top: .4rem solid var(--accent); padding-top: 1rem; }
+h1 { font-size: 2rem; margin: 0; }
+header p, dt { color: var(--muted); }
+form { margin: 2rem 0; }
+label { display: block; font-weight: 600; margin-bottom: .5rem; }
+.search-controls { display: flex; gap: .75rem; flex-wrap: wrap; }
+input { flex: 1 1 15rem; max-width: 32rem; min-width: 0; border: 1px solid var(--muted); padding: .5rem .75rem; font: inherit; }
+button { min-height: 44px; padding: .5rem 1.25rem; font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: white; cursor: pointer; }
+button:disabled { background: #e4eaf0; border-color: var(--line); color: var(--muted); cursor: default; }
+:is(button, input):focus-visible { outline: 3px solid #a04d00; outline-offset: 3px; }
+.employees { list-style: none; padding: 0; margin: 0; }
+li { border-top: 1px solid var(--line); padding: 1.25rem 0; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.2rem; margin: 0 0 .75rem; }
+dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 2rem; margin: 0; }
+dt { font-size: .875rem; }
+dd { margin: .125rem 0 0; overflow-wrap: anywhere; }
+.salary { font-variant-numeric: tabular-nums; }
+nav { border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-top: 1rem; }
+@media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); gap: .75rem; } nav { flex-wrap: wrap; } }

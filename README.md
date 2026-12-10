@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-Requirements analysis is complete and the implementation specification is approved and finalized. Implementation, issue creation, commits, and pushes await explicit user approval for the next phase. The following describes intended behavior, not a claim that employee or payroll features are implemented.
+The implementation specification is approved. Issue #1 implements seeded employee browsing, name search, and pagination through the API and Angular UI. Remaining employee operations and payroll features described below are planned work. See [employee browsing setup and API contract](docs/employee-browsing.md).
 
 ## Approved business assumptions
 

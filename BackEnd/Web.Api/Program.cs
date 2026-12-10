@@ -26,6 +26,12 @@ builder.Services
 var app = builder.Build();
 AutoMapperExtensions.Mapper = app.Services.GetRequiredService<IMapper>();
 
+if (app.Configuration.GetValue<bool>("Seed:Employees"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await EmployeeSeed.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+}
+
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 
