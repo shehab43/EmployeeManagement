@@ -10,6 +10,7 @@ public sealed class EmployeePayComponent : BaseEntity
     public Guid EmployeeId { get; private set; }
     public Guid PayComponentTypeId { get; private set; }
     public decimal Amount { get; private set; }
+    internal void SetAmount(decimal amount) => Amount = amount;
     public Employee Employee { get; private set; } = null!;
     public PayComponentType PayComponentType { get; private set; } = null!;
 }

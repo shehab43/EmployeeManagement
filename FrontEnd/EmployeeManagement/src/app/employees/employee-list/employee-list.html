@@ -40,6 +40,7 @@
                   <div><dt>Base monthly salary</dt><dd class="salary">{{ employee.baseMonthlySalary }}</dd></div>
                   <div><dt>Status</dt><dd>{{ employee.status }}</dd></div>
                 </dl>
+                <a [routerLink]="['/employees', employee.id, 'edit']" [attr.aria-label]="'Edit ' + employee.fullName">Edit</a>
               </li>
             }
           </ul>

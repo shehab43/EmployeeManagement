@@ -21,6 +21,12 @@ public sealed record EmployeeWriteRequest(string? FullName, string? Email, strin
     private static readonly Regex MoneyPattern = new(@"^-?[0-9]+(?:\.[0-9]{1,2})?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     public Result<CreateEmployeeCommand> ToCommand()
     {
+        var input = ToInput();
+        return input.IsFailure ? Result.Failure<CreateEmployeeCommand>(input.Error) : new CreateEmployeeCommand(input.Value);
+    }
+
+    public Result<EmployeeInput> ToInput()
+    {
         List<Error> errors = [];
         void Invalid(string path, string message) => errors.Add(new("Employee.InputInvalid", message, ErrorType.Validation, path));
         decimal Money(string? text, string path)
@@ -44,7 +50,7 @@ public sealed record EmployeeWriteRequest(string? FullName, string? Email, strin
             return new EmployeePayComponentInput(item?.PayComponentTypeId ?? Guid.Empty, Money(item?.Amount, $"{field}[{index}].amount"));
         }).ToArray();
         var payComponents = Items(PayComponents, "payComponents");
-        return errors.Count > 0 ? Result.Failure<CreateEmployeeCommand>(new ValidationError(errors.ToArray())) :
-            new CreateEmployeeCommand(new(FullName, Email, JobTitle, DepartmentId ?? Guid.Empty, hireDate, salary, status, payComponents));
+        return errors.Count > 0 ? Result.Failure<EmployeeInput>(new ValidationError(errors.ToArray())) :
+            new EmployeeInput(FullName, Email, JobTitle, DepartmentId ?? Guid.Empty, hireDate, salary, status, payComponents);
     }
 }

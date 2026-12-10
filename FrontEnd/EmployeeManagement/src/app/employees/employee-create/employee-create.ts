@@ -1,8 +1,8 @@
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, applyEach, disabled, email, form, maxLength, required, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { EMPTY, Subscription, catchError, forkJoin, of, switchMap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EmployeeApi } from '../employee-api';
 import type { DepartmentOption, EmployeeDetail, EmployeeWrite, PayComponentKind, PayComponentTypeOption } from '../employee-api';
@@ -22,11 +22,14 @@ function validMoney(value: string, positive = false): boolean {
 })
 export class EmployeeCreate {
   private readonly api = inject(EmployeeApi);
+  private readonly route = inject(ActivatedRoute);
+  private loadingSubscription?: Subscription;
+  protected readonly editId = signal<string | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
   protected readonly departments = signal<readonly DepartmentOption[]>([]);
   private readonly types = signal<readonly PayComponentTypeOption[]>([]);
-  protected readonly catalogState = signal<'loading' | 'ready' | 'failure'>('loading');
+  protected readonly catalogState = signal<'loading' | 'ready' | 'failure' | 'not-found'>('loading');
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly failure = signal('');
@@ -78,10 +81,28 @@ export class EmployeeCreate {
   });
   constructor() { this.loadCatalogs(); }
   protected loadCatalogs(): void {
-    this.catalogState.set('loading');
-    forkJoin({ departments: this.api.departments(), types: this.api.componentTypes() }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: catalogs => { this.departments.set(catalogs.departments); this.types.set(catalogs.types); this.catalogState.set('ready'); },
-      error: () => this.catalogState.set('failure'),
+    this.loadingSubscription?.unsubscribe();
+    this.loadingSubscription = this.route.paramMap.pipe(switchMap(params => {
+      const id = params.get('id') ?? undefined;
+      this.editId.set(id); this.catalogState.set('loading'); this.saved.set(undefined);
+      this.failure.set(''); this.serverErrors.set({}); this.submitted.set(false);
+      return forkJoin({ departments: this.api.departments(), types: this.api.componentTypes(), employee: id ? this.api.detail(id) : of(undefined) }).pipe(
+        catchError((error: unknown) => {
+          this.catalogState.set(error instanceof HttpErrorResponse && error.status === 404 ? 'not-found' : 'failure');
+          return EMPTY;
+        }));
+    }), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: catalogs => {
+        this.departments.set(catalogs.departments); this.types.set(catalogs.types);
+        if (catalogs.employee) {
+          const employee = catalogs.employee;
+          this.model.set({ fullName: employee.fullName, email: employee.email, jobTitle: employee.jobTitle,
+            departmentId: employee.departmentId, hireDate: employee.hireDate, baseMonthlySalary: employee.baseMonthlySalary,
+            status: employee.status, payComponents: employee.payComponents.map(item => ({ payComponentTypeId: item.payComponentTypeId, amount: item.amount,
+              kind: catalogs.types.find(type => type.id === item.payComponentTypeId)?.kind ?? item.kind })) });
+        }
+        this.catalogState.set('ready');
+      },
     });
   }
   protected add(kind: PayComponentKind): void {
@@ -102,7 +123,9 @@ export class EmployeeCreate {
     const request: EmployeeWrite = { ...value, fullName: value.fullName.trim(), email: value.email.trim(), jobTitle: value.jobTitle.trim(),
       payComponents: value.payComponents.map(row => ({ payComponentTypeId: row.payComponentTypeId, amount: row.amount })) };
     this.saving.set(true);
-    this.api.create(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const id = this.editId();
+    const save = id ? this.api.update(id, request) : this.api.create(request);
+    save.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: employee => { this.saving.set(false); this.saved.set(employee); this.heading().nativeElement.focus(); },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -113,7 +136,8 @@ export class EmployeeCreate {
             if (Array.isArray(details) && typeof details[0]?.description === 'string') errors[key] = details[0].description;
           }
         }
-        this.serverErrors.set(errors); this.failure.set('Employee could not be saved. Check the fields and try again.');
+        this.serverErrors.set(errors); this.failure.set(error instanceof HttpErrorResponse && error.status === 404
+          ? 'Employee was not found. Your entered values have been kept.' : 'Employee could not be saved. Check the fields and try again.');
         this.heading().nativeElement.focus();
       },
     });

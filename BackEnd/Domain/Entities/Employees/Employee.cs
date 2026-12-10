@@ -17,6 +17,28 @@ public sealed class Employee : BaseEntity
     private readonly List<EmployeePayComponent> _payComponents = [];
     public IReadOnlyCollection<EmployeePayComponent> PayComponents => _payComponents.AsReadOnly();
 
+    public Result Update(EmployeeInput input, DateOnly today)
+    {
+        var errors = EmployeeValidation.Validate(input, today);
+        if (errors.Length > 0) return Result.Failure(new ValidationError(errors));
+        FullName = input.FullName!.Trim();
+        Email = input.Email!.Trim();
+        JobTitle = input.JobTitle!.Trim();
+        DepartmentId = input.DepartmentId;
+        HireDate = input.HireDate;
+        BaseMonthlySalary = input.BaseMonthlySalary;
+        Status = input.Status;
+        var items = input.PayComponents!;
+        _payComponents.RemoveAll(existing => !items.Any(item => item.PayComponentTypeId == existing.PayComponentTypeId));
+        foreach (var item in items)
+        {
+            var retained = _payComponents.SingleOrDefault(existing => existing.PayComponentTypeId == item.PayComponentTypeId);
+            if (retained is null) _payComponents.Add(new EmployeePayComponent(Id, item.PayComponentTypeId, item.Amount));
+            else retained.SetAmount(item.Amount);
+        }
+        return Result.Success();
+    }
+
     public static Result<Employee> Create(EmployeeInput input, DateOnly today)
     {
         var errors = EmployeeValidation.Validate(input, today);

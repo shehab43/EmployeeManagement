@@ -9,6 +9,12 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
 {
     private readonly ApplicationDbContext context;
     public EmployeeRepository(ApplicationDbContext context) : base(context) => this.context = context;
+    public Task<Employee?> GetWithItemsForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+        context.Employees.AsTracking()
+            .Include(employee => employee.Department)
+            .Include(employee => employee.PayComponents).ThenInclude(item => item.PayComponentType)
+            .AsSplitQuery().SingleOrDefaultAsync(employee => employee.Id == id, cancellationToken);
+
     public Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Employees.AsNoTracking()
             .Include(employee => employee.Department)
