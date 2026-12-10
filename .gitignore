@@ -387,3 +387,5 @@ appsettings.*.Local.json
 # Local editor / OS files
 .DS_Store
 Thumbs.db
+ # Confidential assessment documents
+/docs/Interface_Code_Assessment_2026.pdf
