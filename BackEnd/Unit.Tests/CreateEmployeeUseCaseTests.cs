@@ -88,6 +88,7 @@ public class CreateEmployeeUseCaseTests
 
     internal sealed class MemoryEmployees : MemoryRepository<Employee>, IEmployeeRepository
     {
+        public Task<Employee?> GetWithItemsForUpdateAsync(Guid id, CancellationToken cancellationToken = default) => GetByIdAsync(id, cancellationToken);
         public Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default) => GetByIdAsync(id, cancellationToken);
     }
 

@@ -19,6 +19,8 @@ public class EmployeePayslipTests
     private sealed class CancellableEmployees : CreateEmployeeUseCaseTests.MemoryRepository<Employee>, Domain.Abstractions.Contracts.IEmployeeRepository
     {
         public CancellationToken ReadToken { get; private set; }
+        public Task<Employee?> GetWithItemsForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+            GetByIdForUpdateAsync(id, cancellationToken);
         public Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default)
         {
             ReadToken = cancellationToken;

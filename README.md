@@ -1,8 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The issue #5 feature branch adds current-data, itemized monthly payslips with validated configuration and a pure calculator. See [payslip API/UI and configuration](docs/employee-payslip.md) and [issue #5 implementation evidence](ai-usage/implementation-ticket-5.md); integrated acceptance remains with coordinator/#6.
-The integrated baseline provides the department-based employee list, creation/current detail, read-only department/component catalogs, an Angular create form, and soft deletion with confirmation. Editing is delivered concurrently in #3; full integrated acceptance belongs to #6. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), [soft deletion](docs/employee-soft-delete.md), and the [issue #2 AI record](ai-usage/implementation-ticket-2.md).
+The department-based employee list, creation, current detail, read-only catalogs, atomic editing through PUT and the shared Angular form, soft deletion, and itemized monthly payslips are integrated. Payroll uses validated configuration and a pure calculator. Full integrated acceptance belongs to coordinator/#6. See [employee browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [soft deletion](docs/employee-soft-delete.md), [payslip API/UI and configuration](docs/employee-payslip.md), and [issue #5 implementation evidence](ai-usage/implementation-ticket-5.md).
 
 ## Approved business assumptions
 
