@@ -2,7 +2,7 @@
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
 The issue #5 feature branch adds current-data, itemized monthly payslips with validated configuration and a pure calculator. See [payslip API/UI and configuration](docs/employee-payslip.md) and [issue #5 implementation evidence](ai-usage/implementation-ticket-5.md); integrated acceptance remains with coordinator/#6.
-The department-based employee list is integrated. Issue #2's preserved work now provides employee creation, current detail, read-only department/component catalogs, and an Angular create form on its feature branch, ready for coordinator integration. Editing, deletion, payslips, and full integrated acceptance remain later tickets. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), and the [issue #2 AI record](ai-usage/implementation-ticket-2.md).
+The integrated baseline provides the department-based employee list, creation/current detail, read-only department/component catalogs, an Angular create form, and soft deletion with confirmation. Editing is delivered concurrently in #3; full integrated acceptance belongs to #6. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), [soft deletion](docs/employee-soft-delete.md), and the [issue #2 AI record](ai-usage/implementation-ticket-2.md).
 
 ## Approved business assumptions
 
@@ -25,7 +25,7 @@ Keep salary/allowance inputs separate from the core tax, insurance, and net-pay 
 
 The four-entity model supersedes the former five-entity design while retaining itemization; see [ADR-0003](docs/adr/0003-unified-pay-components-and-departments.md). It adds no history, effective dates, percentage-based allowances, or approval workflows. All other approved business assumptions remain unchanged.
 
-Keep tax brackets, social insurance rate, and the default-disabled optional cap in `appsettings.json`, bound through `PayrollOptions` and `TaxBracketOptions` using the .NET Options Pattern and startup validation. Supply ordinary rule values to `PayrollCalculator`; it must not depend on EF Core, `IConfiguration`, or `IOptions`. No `IsTaxable`, `TaxScheme`, `PayrollPolicy`, or `TaxBracket` database entities are introduced. This is the approved target design, pending implementation.
+Tax brackets, social insurance rate, and the default-disabled optional cap are in `appsettings.json`, bound through `PayrollOptions` and `TaxBracketOptions` using the .NET Options Pattern and startup validation. Composition supplies ordinary rule values to `PayrollCalculator`, which has no EF Core, `IConfiguration`, or `IOptions` dependency. No `IsTaxable`, `TaxScheme`, `PayrollPolicy`, or `TaxBracket` database entities are introduced.
 
 Frontend state uses native Angular Signals, with Angular Services for API communication and RxJS for asynchronous operations where appropriate. Keep state local to components; use a feature-scoped service for shared state only when necessary. Do not introduce NgRx, NgRx Signal Store, or unnecessary state-management abstractions.
 

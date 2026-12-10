@@ -7,13 +7,14 @@
   <form role="search" (submit)="search($event, nameSearch.value)">
     <label for="name-search">Search by employee name</label>
     <div class="search-controls">
-      <input #nameSearch id="name-search" type="search" autocomplete="off" />
-      <button type="submit">Search</button>
+      <input #nameSearch id="name-search" type="search" autocomplete="off" [disabled]="deletingId() !== null" />
+      <button type="submit" [disabled]="deletingId() !== null">Search</button>
     </div>
   </form>
-  <section aria-label="Employee results" [attr.aria-busy]="state().kind === 'loading'">
+  <section aria-label="Employee results" [attr.aria-busy]="state().kind === 'loading' || deletingId() !== null">
     <h2 #resultsHeading tabindex="-1">Employee results</h2>
     <div role="status" aria-live="polite">
+      @if (deleteMessage()) { <p>{{ deleteMessage() }}</p> }
       @if (state().kind === 'loading') { <p>Loading employees…</p> }
       @if (state(); as result) {
         @if (result.kind === 'ready' && result.page.items.length === 0) {
@@ -21,6 +22,7 @@
         }
       }
     </div>
+    @if (deleteError()) { <p role="alert">{{ deleteError() }}</p> }
     @if (state().kind === 'failure') {
       <p role="alert">Employees could not be loaded. Check your connection and try again.</p>
       <button type="button" (click)="retry()">Try again</button>
@@ -41,15 +43,17 @@
                   <div><dt>Base monthly salary</dt><dd class="salary">{{ employee.baseMonthlySalary }}</dd></div>
                   <div><dt>Status</dt><dd>{{ employee.status }}</dd></div>
                 </dl>
+                <button class="delete-action" data-testid="delete" type="button" [disabled]="deletingId() !== null"
+                  [attr.aria-label]="'Delete ' + employee.fullName" (click)="deleteEmployee(employee)">Delete</button>
               </li>
             }
           </ul>
         }
         <nav aria-label="Employee pages">
-          <button data-testid="previous" type="button" [disabled]="!result.page.hasPreviousPage"
+          <button data-testid="previous" type="button" [disabled]="!result.page.hasPreviousPage || deletingId() !== null"
             (click)="navigate(result.page.pageNumber - 1)">Previous</button>
           <p role="status">Page {{ result.page.pageNumber }} of {{ result.page.pageCount || 1 }}</p>
-          <button data-testid="next" type="button" [disabled]="!result.page.hasNextPage"
+          <button data-testid="next" type="button" [disabled]="!result.page.hasNextPage || deletingId() !== null"
             (click)="navigate(result.page.pageNumber + 1)">Next</button>
         </nav>
       }

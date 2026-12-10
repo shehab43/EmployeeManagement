@@ -1,5 +1,6 @@
 using Application.UseCases.Employees.Queries.GetEmployees;
 using Application.UseCases.Employees.Queries.GetEmployeeById;
+using Application.UseCases.Employees.Commands.DeleteEmployee;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Web.Api.Contracts.Employees;
@@ -24,6 +25,16 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
         if (parsed.IsFailure) return parsed.ToProblemDetails();
         var result = await sender.Send(parsed.Value, cancellationToken);
         return result.IsSuccess ? Ok(EmployeePayslipResponse.From(result.Value)) : result.ToProblemDetails();
+    }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new DeleteEmployeeCommand(id), cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToProblemDetails();
     }
 
     [HttpGet("{id}")]

@@ -161,3 +161,57 @@ A	ai-usage/implementation-ticket-5.md
 A	docs/employee-payslip.md
 
 Final pre-merge xUnit rerun: 97/97 passed after adding repository cancellation propagation. No tests skipped or disabled.
+
+## Latest-integration merge and final handoff checks
+
+Feature commit: `e7281a2` (`feat(payroll): calculate and display itemized monthly payslips`). Merged current `integration/employee-payroll` tip `0477360e2838963880b3a6f95bc96da98cadea7b` into the assigned feature, without resetting or self-integrating. This includes the coordinator #2 evidence and #4 code/evidence (`b36e33e` code merge).
+
+Resolved three additive conflicts by retaining both operations: EmployeesController GET payslip and DELETE; EmployeeApi.payslip and delete; executable regression registration for both payslip and deletion. The list auto-merge retains the payslip link and sibling delete button/state/tests. The #4 tracked repository implementations and list TS/CSS/spec files match integration exactly. Its HTTP test host received only one extra valid payroll fixture configuration line, required now that all presentation hosts validate payroll at startup. README stale baseline statements were updated. No sibling test was deleted, disabled or weakened.
+
+Final checks against the resolved merge tree (2026-12-11 Africa/Cairo):
+
+- `dotnet build BackEnd/EmployeeManagement.sln --no-restore --nologo`: PASS, 0 errors, 1 existing CS8618 AutoMapperExtensions.Mapper warning.
+- `dotnet test BackEnd/Unit.Tests/Unit.Tests.csproj --no-build --nologo`: PASS 99/99, 0 skipped (includes both #4 isolated tests and 67 new #5 cases).
+- `dotnet run --project BackEnd/Application.Tests/Application.Tests.csproj --no-build`: PASS 52/52, including preserved deletion/rollback tests and new payslip HTTP/SQLite contract.
+- `npm test -- --watch=false`: PASS 23/23 in 4 files (13 integrated baseline + 10 payslip cases).
+- `npm run build`: PASS, initial bundle 294.09 kB, lazy payslip 8.19 kB, 0 prerendered static routes.
+- Merge conflict-marker scan / unresolved-index scan: clean. `git diff --check` and staged whitespace check: clean after trimming one added EOF blank line in this record before the first commit.
+- Financial reference remains gross 11500.00 / tax 800.00 / insurance 500.00 / net 10100.00; cap 400.00 yields net 10200.00. No financial/eligibility decision changed.
+
+Core unit tests used only plain values/fakes and in-process Options hosts. The executable regression used isolated SQLite and ephemeral loopback HTTP; its hosts were stopped/disposed. No shared SQL writes/migrations, browser/AXE acceptance, PDF operations, external writes, push/PR/issue closure or integration/develop/main mutation occurred. Full integrated browser/SQL/AXE acceptance remains coordinator/#6 work. No further implementation limitation found beyond the approved current-data/non-finalized and illustrative-rule scope.
+
+## Final issue #5 delta manifest against merged integration
+
+A = created, M = modified; no deletions. Sibling files pulled unchanged by the integration merge are excluded from this issue delta.
+M	BackEnd/Application.Tests/EmployeeBrowseTests.cs
+M	BackEnd/Application.Tests/EmployeeCreateTests.cs
+M	BackEnd/Application.Tests/EmployeeDeleteTests.cs
+A	BackEnd/Application.Tests/EmployeePayslipApiTests.cs
+M	BackEnd/Application.Tests/ErrorHandlingTests.cs
+A	BackEnd/Application.Tests/PayrollTestConfiguration.cs
+M	BackEnd/Application.Tests/Program.cs
+A	BackEnd/Application/UseCases/Employees/Queries/GetEmployeePayslip/GetEmployeePayslipQuery.cs
+M	BackEnd/Domain/Entities/Employees/EmployeeErrors.cs
+A	BackEnd/Domain/Payroll/PayrollCalculator.cs
+A	BackEnd/Unit.Tests/EmployeePayslipTests.cs
+A	BackEnd/Unit.Tests/PayrollCalculatorTests.cs
+A	BackEnd/Unit.Tests/PayrollOptionsTests.cs
+A	BackEnd/Unit.Tests/PayslipContractTests.cs
+M	BackEnd/Unit.Tests/Unit.Tests.csproj
+A	BackEnd/Web.Api/Configuration/PayrollOptions.cs
+A	BackEnd/Web.Api/Contracts/Employees/EmployeePayslipRequest.cs
+A	BackEnd/Web.Api/Contracts/Employees/EmployeePayslipResponse.cs
+M	BackEnd/Web.Api/Controllers/EmployeesController.cs
+M	BackEnd/Web.Api/DependencyInjection.cs
+M	BackEnd/Web.Api/appsettings.json
+M	FrontEnd/EmployeeManagement/src/app/app.routes.server.ts
+M	FrontEnd/EmployeeManagement/src/app/app.routes.ts
+M	FrontEnd/EmployeeManagement/src/app/employees/employee-api.ts
+M	FrontEnd/EmployeeManagement/src/app/employees/employee-list/employee-list.html
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-payslip/employee-payslip.css
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-payslip/employee-payslip.html
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-payslip/employee-payslip.spec.ts
+A	FrontEnd/EmployeeManagement/src/app/employees/employee-payslip/employee-payslip.ts
+M	README.md
+A	ai-usage/implementation-ticket-5.md
+A	docs/employee-payslip.md

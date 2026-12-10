@@ -26,6 +26,7 @@ dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 
 dt { font-size: .875rem; }
 dd { margin: .125rem 0 0; overflow-wrap: anywhere; }
 .salary { font-variant-numeric: tabular-nums; }
+.delete-action { margin-top: 1rem; }
 nav { border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-top: 1rem; }
 @media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); gap: .75rem; } nav { flex-wrap: wrap; } }
 
