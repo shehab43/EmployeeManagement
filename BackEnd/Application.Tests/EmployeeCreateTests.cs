@@ -110,6 +110,7 @@ internal static class EmployeeCreateTests
         await connection.OpenAsync();
         var lateFailure = new FailAfterWrite();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
         builder.Logging.ClearProviders();
         builder.Services.AddPresentation(builder.Configuration);

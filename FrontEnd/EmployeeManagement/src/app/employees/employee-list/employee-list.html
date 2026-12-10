@@ -32,6 +32,7 @@
             @for (employee of result.page.items; track employee.id) {
               <li>
                 <h3>{{ employee.fullName }}</h3>
+                <a [routerLink]="['/employees', employee.id, 'payslip']" [attr.aria-label]="'Payslip for ' + employee.fullName">Payslip</a>
                 <dl>
                   <div><dt>Email</dt><dd>{{ employee.email }}</dd></div>
                   <div><dt>Job title</dt><dd>{{ employee.jobTitle }}</dd></div>

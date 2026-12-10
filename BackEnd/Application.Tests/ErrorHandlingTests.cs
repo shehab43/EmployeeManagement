@@ -176,7 +176,7 @@ internal static class ErrorHandlingTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         var logs = new ExceptionLogRecorder();
         builder.Logging.ClearProviders().AddProvider(logs);
-        builder.Services.AddPresentation(new ConfigurationBuilder().Build());
+        builder.Services.AddPresentation(new ConfigurationBuilder().AddInMemoryCollection(PayrollTestConfiguration.Values).Build());
         builder.Services.AddControllers().AddApplicationPart(typeof(ErrorTestController).Assembly);
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         await using var app = builder.Build();

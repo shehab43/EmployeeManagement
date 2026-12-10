@@ -2,6 +2,8 @@
 using Web.Api.Infrastructure;
 using Domain.Common;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Web.Api.Configuration;
 
 namespace Web.Api
 {
@@ -9,6 +11,9 @@ namespace Web.Api
     {
         public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
         {
+            services.AddSingleton<IValidateOptions<PayrollOptions>, PayrollOptionsValidator>();
+            services.AddOptions<PayrollOptions>().Bind(configuration.GetSection("Payroll")).ValidateOnStart();
+            services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<PayrollOptions>>().Value.ToRules());
             services.AddExceptionHandler<GlobalExceptionHandler>();
             services.AddProblemDetails();
             services.AddControllers().ConfigureApiBehaviorOptions(options =>

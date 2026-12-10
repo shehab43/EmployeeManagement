@@ -1,6 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
+The issue #5 feature branch adds current-data, itemized monthly payslips with validated configuration and a pure calculator. See [payslip API/UI and configuration](docs/employee-payslip.md) and [issue #5 implementation evidence](ai-usage/implementation-ticket-5.md); integrated acceptance remains with coordinator/#6.
 The department-based employee list is integrated. Issue #2's preserved work now provides employee creation, current detail, read-only department/component catalogs, and an Angular create form on its feature branch, ready for coordinator integration. Editing, deletion, payslips, and full integrated acceptance remain later tickets. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), and the [issue #2 AI record](ai-usage/implementation-ticket-2.md).
 
 ## Approved business assumptions
