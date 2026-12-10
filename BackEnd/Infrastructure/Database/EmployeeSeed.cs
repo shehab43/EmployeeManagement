@@ -9,15 +9,9 @@ public static class EmployeeSeed
     {
         Employee[] samples =
         [
-            new() { Id = Guid.Parse("10000000-0000-0000-0000-000000000001"), FullName = "Alice Morgan",
-                Email = "alice.morgan@example.test", JobTitle = "Software Engineer", Department = "Engineering",
-                HireDate = new(2024, 1, 15), BaseMonthlySalary = 10000m, Status = EmployeeStatus.Active },
-            new() { Id = Guid.Parse("10000000-0000-0000-0000-000000000002"), FullName = "Omar Hassan",
-                Email = "omar.hassan@example.test", JobTitle = "Payroll Specialist", Department = "Finance",
-                HireDate = new(2023, 6, 1), BaseMonthlySalary = 12500.50m, Status = EmployeeStatus.Active },
-            new() { Id = Guid.Parse("10000000-0000-0000-0000-000000000003"), FullName = "Maya Patel",
-                Email = "maya.patel@example.test", JobTitle = "People Coordinator", Department = "People",
-                HireDate = new(2022, 9, 12), BaseMonthlySalary = 8500m, Status = EmployeeStatus.Inactive }
+            Sample("10000000-0000-0000-0000-000000000001", "Alice Morgan", "alice.morgan@example.test", "Software Engineer", "Engineering", new(2024, 1, 15), 10000m, EmployeeStatus.Active),
+            Sample("10000000-0000-0000-0000-000000000002", "Omar Hassan", "omar.hassan@example.test", "Payroll Specialist", "Finance", new(2023, 6, 1), 12500.50m, EmployeeStatus.Active),
+            Sample("10000000-0000-0000-0000-000000000003", "Maya Patel", "maya.patel@example.test", "People Coordinator", "People", new(2022, 9, 12), 8500m, EmployeeStatus.Inactive)
         ];
         foreach (var employee in samples)
         {
@@ -27,5 +21,14 @@ public static class EmployeeSeed
                 context.Employees.Add(employee);
         }
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static Employee Sample(string id, string name, string email, string title, string department,
+        DateOnly hireDate, decimal salary, EmployeeStatus status)
+    {
+        var employee = Employee.Create(new(name, email, title, department, hireDate, salary, status, [], []),
+            DateOnly.FromDateTime(DateTime.UtcNow)).Value;
+        employee.Id = Guid.Parse(id);
+        return employee;
     }
 }

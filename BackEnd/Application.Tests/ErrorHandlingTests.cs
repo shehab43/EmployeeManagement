@@ -206,6 +206,8 @@ internal static class ErrorHandlingTests
             using var invalidType = await client.PostAsJsonAsync("/error-tests/bind", new { age = "not-a-number" });
             await AssertProblem(invalidType, 400);
             Check(logs.Exceptions.Count == 3, "Unexpected exceptions were not logged exactly once each");
+            Check(logs.Exceptions.All(exception => !exception.ToString().Contains("test-only-sensitive")),
+                "Exception diagnostics leaked sensitive values");
         }
         finally { await app.StopAsync(); }
     }

@@ -31,6 +31,7 @@ namespace Infrastructure
         {
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             return services;
         }
 
@@ -38,8 +39,11 @@ namespace Infrastructure
         {
            var connectionString = configuration.GetConnectionString("DefaultConnection");
                services.AddDbContext<ApplicationDbContext>(options =>
-                        options.UseSqlServer(connectionString).
-                        LogTo(log => Debug.WriteLine(log), LogLevel.Information));
+                        options.UseSqlServer(connectionString));
+               // SQL constraint exceptions can contain employee values even with sensitive logging disabled.
+               services.AddLogging(logging => logging
+                   .AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None)
+                   .AddFilter("Microsoft.EntityFrameworkCore.Update", LogLevel.None));
                services.AddScoped<ITransactionManager, TransactionManager>();
                services.AddScoped<IPaginationService, PaginationService>();
                return services;

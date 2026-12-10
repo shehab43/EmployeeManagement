@@ -155,7 +155,7 @@ internal static class EmployeeBrowseTests
         await context.Database.EnsureCreatedAsync();
         await EmployeeSeed.SeedAsync(context);
         var first = await context.Employees.OrderBy(employee => employee.Id).FirstAsync();
-        first.Department = "Changed locally";
+        context.Entry(first).Property(employee => employee.Department).CurrentValue = "Changed locally";
         await context.SaveChangesAsync();
         await EmployeeSeed.SeedAsync(context);
         if (await context.Employees.CountAsync() != 3 || first.Department != "Changed locally")

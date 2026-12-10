@@ -15,7 +15,10 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
-        logger.LogError(exception, "Unhandled exception for {Method} {Path}; TraceId={TraceId}",
+        var conflict = global::Infrastructure.Database.EmployeeConstraintErrors.From(exception);
+        if (conflict is null)
+            logger.LogError(new InvalidOperationException($"Unhandled {exception.GetType().Name}; details redacted."),
+            "Unhandled exception for {Method} {Path}; TraceId={TraceId}",
             httpContext.Request.Method, httpContext.Request.Path,
             System.Diagnostics.Activity.Current?.TraceId.ToString() ?? httpContext.TraceIdentifier);
 
@@ -24,7 +27,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return false;
         }
 
-        var problemDetails = ProblemDetailsMapper.Create(Error.Failure("Server.Unexpected", "An unexpected error occurred."), httpContext);
+        var problemDetails = ProblemDetailsMapper.Create(conflict ?? Error.Failure("Server.Unexpected", "An unexpected error occurred."), httpContext);
 
         httpContext.Response.StatusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
         await httpContext.Response.WriteAsJsonAsync(problemDetails,

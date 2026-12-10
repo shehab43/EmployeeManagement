@@ -40,6 +40,7 @@ namespace Application
         }
         static IServiceCollection RegisterService(this IServiceCollection services) 
         {
+            services.AddSingleton(TimeProvider.System);
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
             services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));

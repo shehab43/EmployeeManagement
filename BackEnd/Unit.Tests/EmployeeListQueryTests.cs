@@ -38,12 +38,13 @@ public class EmployeeListQueryTests
         Assert.False(result.Value.HasPreviousPage);
     }
 
-    private static Employee Employee(string id, string name) => new()
+    private static Employee Employee(string id, string name)
     {
-        Id = Guid.Parse(id), FullName = name, Email = "sample@example.test", JobTitle = "Engineer",
-        Department = "Engineering", HireDate = new(2020, 1, 1), BaseMonthlySalary = 10000m,
-        Status = EmployeeStatus.Active
-    };
+        var employee = Domain.Entities.Employees.Employee.Create(new(name, "sample@example.test", "Engineer",
+            "Engineering", new(2020, 1, 1), 10000m, EmployeeStatus.Active, [], []), new(2026, 12, 10)).Value;
+        employee.Id = Guid.Parse(id);
+        return employee;
+    }
 
     private sealed class MemoryPagination(Employee[] employees) : IPaginationService
     {

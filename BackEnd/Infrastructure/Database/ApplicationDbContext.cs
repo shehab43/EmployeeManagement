@@ -23,14 +23,28 @@ namespace Infrastructure.Database
 
         public DbSet<User> Users { get; set; }
         public DbSet<Employee> Employees { get; set; }
+        public DbSet<AllowanceType> AllowanceTypes { get; set; }
+        public DbSet<DeductionType> DeductionTypes { get; set; }
+        public DbSet<EmployeeAllowance> EmployeeAllowances { get; set; }
+        public DbSet<EmployeeDeduction> EmployeeDeductions { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
             if (Database.IsSqlServer())
+            {
                 modelBuilder.Entity<Employee>().Property(employee => employee.Email)
                     .UseCollation("Latin1_General_100_CI_AS");
+                modelBuilder.Entity<AllowanceType>().Property(type => type.Name).UseCollation("Latin1_General_100_CI_AS");
+                modelBuilder.Entity<DeductionType>().Property(type => type.Name).UseCollation("Latin1_General_100_CI_AS");
+            }
+            else if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+            {
+                modelBuilder.Entity<Employee>().Property(employee => employee.Email).UseCollation("NOCASE");
+                modelBuilder.Entity<AllowanceType>().Property(type => type.Name).UseCollation("NOCASE");
+                modelBuilder.Entity<DeductionType>().Property(type => type.Name).UseCollation("NOCASE");
+            }
             foreach (var entityType in modelBuilder.Model.GetEntityTypes()
                 .Where(type => type.BaseType is null && typeof(BaseEntity).IsAssignableFrom(type.ClrType)))
             {
