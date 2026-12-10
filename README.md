@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The four-entity redesign and revised specification are approved, and local implementation has resumed. At resumption, #1's employee browsing/search/pagination are integrated and require department adaptation; #2's partial work is preserved in its separate worktree. Revised acceptance verification is pending. See [redesign impact and ticket status](docs/domain-redesign-impact.md) and [current employee browsing setup/API](docs/employee-browsing.md).
+The department-based employee list is integrated. Issue #2's preserved work now provides employee creation, current detail, read-only department/component catalogs, and an Angular create form on its feature branch, ready for coordinator integration. Editing, deletion, payslips, and full integrated acceptance remain later tickets. See [employee browsing setup/API](docs/employee-browsing.md), [creation contract and verification](docs/employee-creation.md), and the [issue #2 AI record](ai-usage/implementation-ticket-2.md).
 
 ## Approved business assumptions
 

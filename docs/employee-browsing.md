@@ -1,6 +1,6 @@
 # Employee browsing (issue #1)
 
-This slice provides `GET /employees`, the lazy `/employees` Angular route, required department membership, and an opt-in fictional employee seed. Creation, editing, deletion, catalog endpoints, pay components, and payslips belong to later tickets. Department and Employee are the business entities implemented here; the pre-existing User remains an access identity.
+This slice provides `GET /employees`, the lazy `/employees` Angular route, required department membership, and an opt-in fictional employee seed. Issue #2 adds [creation, current detail, catalogs, and pay components](employee-creation.md), preserving this browsing behavior. Editing, deletion, and payslips remain later tickets. The pre-existing User remains an access identity.
 
 The approved [specification](implementation-specification.md) and [ADR-0003](adr/0003-unified-pay-components-and-departments.md) are implemented for #1. `InitialEmployeeBrowse` is unchanged. Forward migration `20261210174816_EmployeeDepartments` maps retained department names, including deleted employees, before enforcing required DepartmentId and its restricted FK. Only then does it remove the superseded free-text column. There is one list contract, without compatibility payloads.
 

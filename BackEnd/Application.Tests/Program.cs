@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 // The SQL integration check is explicit and separate from the default regressions.
+if (args.Contains("--sql-component-acceptance")) return await EmployeeCreateTests.SqlAcceptance();
 if (args.Contains("--sql-department-acceptance")) return await EmployeeBrowseTests.SqlAcceptance();
 
 // Run all tests with dotnet run --project BackEnd/Application.Tests.
@@ -38,7 +39,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Pagination response contract is unchanged", Pagination)
 };
 var failures = 0;
-var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).ToArray();
+var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).ToArray();
 foreach (var test in allTests)
 {
     try { await test.Run(); Console.WriteLine($"PASS {test.Name}"); }

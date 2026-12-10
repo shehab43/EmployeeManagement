@@ -23,6 +23,8 @@ namespace Infrastructure.Database
 
         public DbSet<User> Users { get; set; }
         public DbSet<Employee> Employees { get; set; }
+        public DbSet<PayComponentType> PayComponentTypes { get; set; }
+        public DbSet<EmployeePayComponent> EmployeePayComponents { get; set; }
         public DbSet<Domain.Entities.Departments.Department> Departments { get; set; }
 
 
@@ -35,6 +37,14 @@ namespace Infrastructure.Database
                     .UseCollation("Latin1_General_100_CI_AS");
                 modelBuilder.Entity<Domain.Entities.Departments.Department>().Property(department => department.Name)
                     .UseCollation("Latin1_General_100_CI_AS");
+            }
+            if (Database.IsSqlServer())
+                modelBuilder.Entity<PayComponentType>().Property(type => type.Name).UseCollation("Latin1_General_100_CI_AS");
+            else if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+            {
+                modelBuilder.Entity<Employee>().Property(employee => employee.Email).UseCollation("NOCASE");
+                modelBuilder.Entity<PayComponentType>().Property(type => type.Name).UseCollation("NOCASE");
+                modelBuilder.Entity<Domain.Entities.Departments.Department>().Property(department => department.Name).UseCollation("NOCASE");
             }
             foreach (var entityType in modelBuilder.Model.GetEntityTypes()
                 .Where(type => type.BaseType is null && typeof(BaseEntity).IsAssignableFrom(type.ClrType)))

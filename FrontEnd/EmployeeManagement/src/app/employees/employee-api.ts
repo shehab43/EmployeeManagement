@@ -23,10 +23,30 @@ export interface EmployeePage {
 export const EMPLOYEE_API_URL = new InjectionToken<string>('Employee API URL', {
   providedIn: 'root', factory: () => '/api/employees',
 });
+export interface DepartmentOption { readonly id: string; readonly name: string; }
+export type PayComponentKind = 'Allowance' | 'Deduction';
+export interface PayComponentTypeOption extends DepartmentOption { readonly kind: PayComponentKind; }
+export interface PayComponentInput { readonly payComponentTypeId: string; readonly amount: string; }
+export interface EmployeeWrite {
+  readonly fullName: string; readonly email: string; readonly jobTitle: string; readonly departmentId: string;
+  readonly hireDate: string; readonly baseMonthlySalary: string; readonly status: 'Active' | 'Inactive';
+  readonly payComponents: readonly PayComponentInput[];
+}
+export interface EmployeeDetail extends EmployeeSummary {
+  readonly payComponents: readonly (PayComponentInput & { readonly payComponentTypeName: string; readonly kind: PayComponentKind })[];
+}
 @Service()
 export class EmployeeApi {
   private readonly http = inject(HttpClient);
   private readonly url = inject(EMPLOYEE_API_URL);
+  departments(): Observable<readonly DepartmentOption[]> {
+    return this.http.get<readonly DepartmentOption[]>(this.url.replace(/\/employees\/?$/, '/departments'));
+  }
+  componentTypes(): Observable<readonly PayComponentTypeOption[]> {
+    return this.http.get<readonly PayComponentTypeOption[]>(this.url.replace(/\/employees\/?$/, '/pay-component-types'));
+  }
+  create(employee: EmployeeWrite): Observable<EmployeeDetail> { return this.http.post<EmployeeDetail>(this.url, employee); }
+  detail(id: string): Observable<EmployeeDetail> { return this.http.get<EmployeeDetail>(this.url + '/' + encodeURIComponent(id)); }
   list(pageNumber: number, search: string): Observable<EmployeePage> {
     let params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', 20);
     if (search.trim()) params = params.set('search', search.trim());

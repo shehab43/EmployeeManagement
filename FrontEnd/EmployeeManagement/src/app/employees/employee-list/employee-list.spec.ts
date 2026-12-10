@@ -1,13 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { EmployeeList } from './employee-list';
 
 describe('Employee browsing', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('shows loading then every required field and preserves a large monetary string', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const fixture = TestBed.createComponent(EmployeeList);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -25,7 +26,7 @@ describe('Employee browsing', () => {
   });
 
   it('searches from page one, navigates both ways and moves focus to the results', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const fixture = TestBed.createComponent(EmployeeList);
     await fixture.whenStable();
     const http = TestBed.inject(HttpTestingController);
@@ -50,7 +51,7 @@ describe('Employee browsing', () => {
   });
 
   it('shows a safe failure, retries and recovers without a dead request stream', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const fixture = TestBed.createComponent(EmployeeList);
     await fixture.whenStable();
     const http = TestBed.inject(HttpTestingController);

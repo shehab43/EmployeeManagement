@@ -1,4 +1,5 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { EmployeeApi, EmployeePage } from '../employee-api';
@@ -6,6 +7,7 @@ import { EmployeeApi, EmployeePage } from '../employee-api';
 type ListState = { kind: 'loading' } | { kind: 'failure' } | { kind: 'ready'; page: EmployeePage };
 @Component({
   selector: 'app-employee-list',
+  imports: [RouterLink],
   styleUrl: './employee-list.css',
   templateUrl: './employee-list.html',
 })

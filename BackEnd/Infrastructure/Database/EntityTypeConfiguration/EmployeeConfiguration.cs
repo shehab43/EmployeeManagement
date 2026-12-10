@@ -9,7 +9,11 @@ public sealed class EmployeeConfiguration : BaseEntityConfiguration<Employee>
     public override void Configure(EntityTypeBuilder<Employee> builder)
     {
         base.Configure(builder);
-        builder.ToTable("Employees");
+        builder.ToTable("Employees", table =>
+        {
+            table.HasCheckConstraint("CK_Employees_Salary", "[BaseMonthlySalary] > 0");
+            table.HasCheckConstraint("CK_Employees_Status", "[Status] IN ('Active', 'Inactive')");
+        });
         builder.Property(employee => employee.FullName).IsRequired().HasMaxLength(100);
         builder.Property(employee => employee.Email).IsRequired().HasMaxLength(256);
         builder.HasIndex(employee => employee.Email).IsUnique();

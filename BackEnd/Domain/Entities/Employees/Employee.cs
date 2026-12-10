@@ -1,3 +1,5 @@
+using Domain.Common;
+
 namespace Domain.Entities.Employees;
 
 public enum EmployeeStatus { Active, Inactive }
@@ -12,4 +14,21 @@ public sealed class Employee : BaseEntity
     public DateOnly HireDate { get; set; }
     public decimal BaseMonthlySalary { get; set; }
     public EmployeeStatus Status { get; set; }
+    private readonly List<EmployeePayComponent> _payComponents = [];
+    public IReadOnlyCollection<EmployeePayComponent> PayComponents => _payComponents.AsReadOnly();
+
+    public static Result<Employee> Create(EmployeeInput input, DateOnly today)
+    {
+        var errors = EmployeeValidation.Validate(input, today);
+        if (errors.Length > 0) return Result.Failure<Employee>(new ValidationError(errors));
+        var employee = new Employee
+        {
+            Id = Guid.NewGuid(), FullName = input.FullName!.Trim(), Email = input.Email!.Trim(),
+            JobTitle = input.JobTitle!.Trim(), DepartmentId = input.DepartmentId,
+            HireDate = input.HireDate, BaseMonthlySalary = input.BaseMonthlySalary, Status = input.Status
+        };
+        employee._payComponents.AddRange(input.PayComponents!.Select(item =>
+            new EmployeePayComponent(employee.Id, item.PayComponentTypeId, item.Amount)));
+        return employee;
+    }
 }

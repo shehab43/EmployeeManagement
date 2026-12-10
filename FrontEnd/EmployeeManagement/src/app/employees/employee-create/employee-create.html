@@ -1,0 +1,75 @@
+<main>
+  <header><h1 #heading tabindex="-1">{{ saved() ? 'Employee created' : 'Create employee' }}</h1>
+    <p>Maintain employment details and fixed monthly amounts.</p><a routerLink="/employees">Back to employees</a></header>
+  @if (saved(); as employee) {
+    <section aria-label="Saved employee">
+      <h2>{{ employee.fullName }}</h2>
+      <dl><div><dt>Email</dt><dd>{{ employee.email }}</dd></div><div><dt>Job title</dt><dd>{{ employee.jobTitle }}</dd></div>
+      <div><dt>Department</dt><dd>{{ employee.departmentName }}</dd></div><div><dt>Hire date</dt><dd>{{ employee.hireDate }}</dd></div>
+      <div><dt>Base monthly salary</dt><dd>{{ employee.baseMonthlySalary }}</dd></div><div><dt>Status</dt><dd>{{ employee.status }}</dd></div></dl>
+      <h3>Monthly pay components</h3><ul>
+      @for (item of employee.payComponents; track item.payComponentTypeId) {
+        <li>{{ item.kind }}: {{ item.payComponentTypeName }} — {{ item.amount }}</li>
+      } @empty { <li>No fixed monthly components.</li> }
+      </ul>
+    </section>
+  } @else {
+    @if (catalogState() === 'loading') { <p role="status">Loading departments and pay component types…</p> }
+    @if (catalogState() === 'failure') {
+      <p role="alert">Catalogs could not be loaded. Please try again.</p><button type="button" (click)="loadCatalogs()">Try again</button>
+    }
+    @if (catalogState() === 'ready') {
+      <form (submit)="save($event)" novalidate [attr.aria-busy]="saving()">
+        @if (failure()) { <p role="alert" class="error">{{ failure() }}</p> }
+        <fieldset><legend>Employment details</legend><div class="fields">
+          <div><label for="fullName">Full name</label>
+            <input id="fullName" [formField]="employeeForm.fullName" aria-describedby="fullName-error" [attr.aria-invalid]="!!errors()['fullName']" type="text" autocomplete="name" />
+            <p id="fullName-error" class="error">{{ errors()['fullName'] }}</p></div>
+          <div><label for="email">Email</label>
+            <input id="email" [formField]="employeeForm.email" aria-describedby="email-error" [attr.aria-invalid]="!!errors()['email']" type="email" autocomplete="email" />
+            <p id="email-error" class="error">{{ errors()['email'] }}</p></div>
+          <div><label for="jobTitle">Job title</label>
+            <input id="jobTitle" [formField]="employeeForm.jobTitle" aria-describedby="jobTitle-error" [attr.aria-invalid]="!!errors()['jobTitle']" type="text" />
+            <p id="jobTitle-error" class="error">{{ errors()['jobTitle'] }}</p></div>
+          <div><label for="departmentId">Department</label>
+            <select id="departmentId" [formField]="employeeForm.departmentId" aria-describedby="departmentId-error" [attr.aria-invalid]="!!errors()['departmentId']"><option value="">Select a department</option>@for (department of departments(); track department.id) { <option [value]="department.id">{{ department.name }}</option> }</select>
+            <p id="departmentId-error" class="error">{{ errors()['departmentId'] }}</p></div>
+          <div><label for="hireDate">Hire date (UTC)</label>
+            <input id="hireDate" [formField]="employeeForm.hireDate" aria-describedby="hireDate-error" [attr.aria-invalid]="!!errors()['hireDate']" type="date" />
+            <p id="hireDate-error" class="error">{{ errors()['hireDate'] }}</p></div>
+          <div><label for="baseMonthlySalary">Base monthly salary</label>
+            <input id="baseMonthlySalary" [formField]="employeeForm.baseMonthlySalary" aria-describedby="baseMonthlySalary-error" [attr.aria-invalid]="!!errors()['baseMonthlySalary']" type="text" inputmode="decimal" />
+            <p id="baseMonthlySalary-error" class="error">{{ errors()['baseMonthlySalary'] }}</p></div>
+          <div><label for="status">Status</label>
+            <select id="status" [formField]="employeeForm.status" aria-describedby="status-error" [attr.aria-invalid]="!!errors()['status']"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+            <p id="status-error" class="error">{{ errors()['status'] }}</p></div>
+        </div></fieldset>
+        <p>Amounts use at most two decimal places. Leave the sections empty for no components; zero is accepted. Tax and insurance are calculated separately.</p>
+        @for (group of groups(); track group.kind) {
+          <fieldset><legend>{{ group.title }}</legend>
+            @for (item of group.rows; track item.index) {
+              <div class="component-row">
+                <div><label [for]="'type-' + item.index">{{ group.kind }} type {{ $index + 1 }}</label>
+                  <select [id]="'type-' + item.index" [formField]="employeeForm.payComponents[item.index].payComponentTypeId"
+                    [attr.aria-describedby]="'type-' + item.index + '-error'" [attr.aria-invalid]="!!errors()['payComponents[' + item.index + '].payComponentTypeId']">
+                    <option value="">Select a type</option>
+                    @for (type of group.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }
+                  </select>
+                  <p [id]="'type-' + item.index + '-error'" class="error">{{ errors()['payComponents[' + item.index + '].payComponentTypeId'] }}</p>
+                </div>
+                <div><label [for]="'amount-' + item.index">Amount {{ $index + 1 }}</label>
+                  <input [id]="'amount-' + item.index" type="text" inputmode="decimal" [formField]="employeeForm.payComponents[item.index].amount"
+                    [attr.aria-describedby]="'amount-' + item.index + '-error'" [attr.aria-invalid]="!!errors()['payComponents[' + item.index + '].amount']" />
+                  <p [id]="'amount-' + item.index + '-error'" class="error">{{ errors()['payComponents[' + item.index + '].amount'] }}</p>
+                </div>
+                <button type="button" class="secondary" [disabled]="saving()" (click)="remove(item.index)" [attr.aria-label]="'Remove ' + group.kind.toLowerCase() + ' ' + ($index + 1)">Remove</button>
+              </div>
+            }
+            <button type="button" class="secondary" [attr.data-testid]="'add-' + group.kind" [disabled]="saving() || !group.types.length" (click)="add(group.kind)">Add {{ group.kind.toLowerCase() }}</button>
+          </fieldset>
+        }
+        <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create employee' }}</button>
+      </form>
+    }
+  }
+</main>
