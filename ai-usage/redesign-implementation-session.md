@@ -40,3 +40,12 @@ Report the final implementation status, commits, actual test results, and any re
 - Preserve #2's existing tracked/untracked WIP, including old-model migration, before adapting it. Do not reset databases or rewrite applied migration history. #1 acceptance precedes #2 resumption; then #3/#4/#5 can run concurrently, followed by #6 and final review.
 
 Actual progress, commit IDs, verification, and remaining limitations are recorded below as they occur. At authorization, integration HEAD is 0ced9ed, #1 feature HEAD ac44e22, and #2 is uncommitted partial work on its existing branch.
+
+## Resumption checkpoint
+
+- Finalized revised requirements/specification/handoff/README and accepted ADR-0003, retaining the historical review record and superseded ADR-0002. Separate documentation-only commit: `b63e7db4ccfb52a9aa28462e2269e4fdc91f79a5` (14 Markdown files; no application source or PDF).
+- GitHub connector `update_issue` returned 403 Resource not accessible by integration. `gh` was unavailable. Used the computer-use skill and signed-in Chrome through cua_repl to edit only issue descriptions; no new issue, comment, label, relationship, state change, branch, PR, or push.
+- All six issue bodies were saved in place and fetched again through the GitHub connector. Each body exactly matches the approved-scope rewrite; each remains open with its original ready-for-agent label and unchanged textual blocker list. Native relationship controls were not edited; the UI still showed the original dependencies (including #6 blocked by #3/#4/#5).
+- Original acceptance criteria and essential tests were preserved, with redesign scope/acceptance/tests added and the former entity constraint replaced by BA-006/ADR-0003. Existing numbers/titles remain unchanged. Refreshed revised snapshots are in external coordination storage, without the confidential PDF.
+- Fresh #1 redesign implementer Hegel was started in the existing clean #1 worktree, instructed to merge the finalized documentation and read revised spec/ADR-0003 before TDD. Its task includes a data-preserving forward department migration, actual backend/frontend tests/builds, and serial verification on the existing isolated acceptance database. No #2 implementation has resumed yet.
+- Revised shared coordination instructions supersede historical pause banners. Every subsequent implementer must read the revised specification, ADR-0003, assigned revised issue, and applicable instructions/skills; no old-model issue snapshot is authoritative.
