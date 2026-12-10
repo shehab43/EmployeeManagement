@@ -41,7 +41,8 @@ public class EmployeeListQueryTests
     private static Employee Employee(string id, string name) => new()
     {
         Id = Guid.Parse(id), FullName = name, Email = "sample@example.test", JobTitle = "Engineer",
-        Department = "Engineering", HireDate = new(2020, 1, 1), BaseMonthlySalary = 10000m,
+        DepartmentId = Guid.Parse("20000000-0000-0000-0000-000000000001"),
+        Department = new() { Id = Guid.Parse("20000000-0000-0000-0000-000000000001"), Name = "Engineering" }, HireDate = new(2020, 1, 1), BaseMonthlySalary = 10000m,
         Status = EmployeeStatus.Active
     };
 

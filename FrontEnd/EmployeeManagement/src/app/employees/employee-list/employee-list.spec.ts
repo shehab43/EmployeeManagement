@@ -14,7 +14,7 @@ describe('Employee browsing', () => {
     expect(element.textContent).toContain('Loading employees');
     TestBed.inject(HttpTestingController).expectOne('/api/employees?pageNumber=1&pageSize=20').flush({
       items: [{ id: 'one', fullName: 'Alice Smith', email: 'alice@example.test', jobTitle: 'Engineer',
-        department: 'Engineering', hireDate: '2020-01-01', baseMonthlySalary: '9999999999999999.99', status: 'Active' }],
+        departmentId: '20000000-0000-0000-0000-000000000001', departmentName: 'Engineering', hireDate: '2020-01-01', baseMonthlySalary: '9999999999999999.99', status: 'Active' }],
       pageNumber: 1, pageCount: 1, hasPreviousPage: false, hasNextPage: false,
     });
     await fixture.whenStable();

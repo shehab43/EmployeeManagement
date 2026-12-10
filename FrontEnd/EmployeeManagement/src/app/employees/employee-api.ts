@@ -7,7 +7,8 @@ export interface EmployeeSummary {
   readonly fullName: string;
   readonly email: string;
   readonly jobTitle: string;
-  readonly department: string;
+  readonly departmentId: string;
+  readonly departmentName: string;
   readonly hireDate: string;
   readonly baseMonthlySalary: string;
   readonly status: 'Active' | 'Inactive';
