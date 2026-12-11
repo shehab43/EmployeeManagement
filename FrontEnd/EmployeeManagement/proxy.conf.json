@@ -1,6 +1,11 @@
+
 {
   "/api/**": {
-    "target": "http://localhost:5100",
-    "pathRewrite": { "^/api": "" }
+    "target": "https://localhost:7076",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": ""
+    }
   }
 }
