@@ -1,5 +1,7 @@
 # Backend validation and repository consistency review
 
+This records the earlier refactoring. Its repository list-query and pagination placement was superseded by the approved Takwene pattern; see [current architecture](architecture.md) and the [list-query session record](../ai-usage/list-query-pattern-session.md).
+
 Date: 2026-12-11 (Africa/Cairo). Base: integration/employee-payroll at db4606b. Refactoring and verification are complete locally; all changes remain uncommitted.
 
 ## Architectural reference

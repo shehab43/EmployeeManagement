@@ -13,7 +13,6 @@ using System.Diagnostics;
 using System.Security.Claims;
 using Infrastructure.Database;
 using Application.Abstractions.Persistence;
-using Application.Abstractions.Pageination;
 namespace Infrastructure
 {
     public static class DependencyInjection
@@ -47,7 +46,6 @@ namespace Infrastructure
                    .AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None)
                    .AddFilter("Microsoft.EntityFrameworkCore.Update", LogLevel.None));
                services.AddScoped<ITransactionManager, TransactionManager>();
-               services.AddScoped<IPaginationService, PaginationService>();
                return services;
         }
 

@@ -1,6 +1,6 @@
 using Domain.Common;
 using MediatR;
-using Domain.Entities.Employees;
+using Application.Abstractions.Pageination;
 
 namespace Application.UseCases.Employees.Queries.GetEmployees;
 
