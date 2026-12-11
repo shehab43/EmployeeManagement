@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
-using Domain.Common;
-using Domain.Entities.Employees;
+using Application.Abstractions.Pageination;
+using Application.UseCases.Employees.Queries.GetEmployees;
 
 namespace Web.Api.Contracts.Employees;
 

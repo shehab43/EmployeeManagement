@@ -51,7 +51,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Takwene API v1");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Interface API v1");
     });
     
     app.MapScalarApiReference(opt =>
