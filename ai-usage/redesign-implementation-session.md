@@ -1,5 +1,7 @@
 # Four-entity redesign implementation session
 
+Current checkpoint (2026-12-11): #1–#5 are integrated and verified through merge records 1–5. Full real SQL/API and rendered browser/AXE acceptance is recorded in [integrated acceptance](integrated-acceptance.md). #6 hit a usage limit after partial fresh-database verification; user again said `continue`, and fresh implementer Maxwell resumed the same clean #6 worktree using the retained database/artifacts. Prior #6 results were recovered read-only and attributed; uncollected commands are not claimed as passing. #6 documentation/final checks and separate final code reviews remain pending. Historical checkpoints below are retained.
+
 Started 2026-12-10 (Africa/Cairo). Assistant: Codex. Status: authorized local implementation in progress. This factual prompt/session record is not an exported full chat transcript.
 
 ## User authorization
