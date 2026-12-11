@@ -38,13 +38,17 @@ public class EmployeeListQueryTests
         Assert.False(result.Value.HasPreviousPage);
     }
 
-    private static Employee Employee(string id, string name) => new()
+    private static Employee Employee(string id, string name)
     {
-        Id = Guid.Parse(id), FullName = name, Email = "sample@example.test", JobTitle = "Engineer",
-        DepartmentId = Guid.Parse("20000000-0000-0000-0000-000000000001"),
-        Department = new() { Id = Guid.Parse("20000000-0000-0000-0000-000000000001"), Name = "Engineering" }, HireDate = new(2020, 1, 1), BaseMonthlySalary = 10000m,
-        Status = EmployeeStatus.Active
-    };
+        var employee = Domain.Entities.Employees.Employee.Create(EmployeeCreationTests.Valid with {
+            FullName = name, Email = "sample@example.test", HireDate = new(2020, 1, 1)
+        }, EmployeeCreationTests.Today).Value;
+        employee.Id = Guid.Parse(id);
+        // The in-memory query fixture hydrates the navigation normally populated by EF.
+        typeof(Employee).GetProperty(nameof(Domain.Entities.Employees.Employee.Department))!.SetValue(employee,
+            new Domain.Entities.Departments.Department { Id = employee.DepartmentId, Name = "Engineering" });
+        return employee;
+    }
 
     private sealed class MemoryPagination(Employee[] employees) : IPaginationService
     {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField, applyEach, disabled, email, form, maxLength, required, validate } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,6 +27,9 @@ export class EmployeeCreate {
   protected readonly editId = signal<string | undefined>(undefined);
   private readonly destroyRef = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  private readonly injector = inject(Injector);
+  private readonly componentTypes = viewChildren<ElementRef<HTMLSelectElement>>('componentType');
+  private readonly addButtons = viewChildren<ElementRef<HTMLButtonElement>>('addButton');
   protected readonly departments = signal<readonly DepartmentOption[]>([]);
   private readonly types = signal<readonly PayComponentTypeOption[]>([]);
   protected readonly catalogState = signal<'loading' | 'ready' | 'failure' | 'not-found'>('loading');
@@ -109,8 +112,16 @@ export class EmployeeCreate {
     this.model.update(model => ({ ...model, payComponents: [...model.payComponents, { payComponentTypeId: '', amount: '', kind }] }));
   }
   protected remove(index: number): void {
+    const kind = this.model().payComponents[index].kind;
+    const rowIndex = this.model().payComponents.slice(0, index).filter(row => row.kind === kind).length;
     this.serverErrors.set({});
     this.model.update(model => ({ ...model, payComponents: model.payComponents.filter((_, i) => i !== index) }));
+    afterNextRender(() => {
+      const rows = this.componentTypes().filter(ref => ref.nativeElement.dataset['kind'] === kind);
+      const target = rows[Math.min(rowIndex, rows.length - 1)]
+        ?? this.addButtons().find(ref => ref.nativeElement.dataset['kind'] === kind);
+      target?.nativeElement.focus();
+    }, { injector: this.injector });
   }
   protected save(event: Event): void {
     event.preventDefault();

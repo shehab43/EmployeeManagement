@@ -20,24 +20,15 @@ public sealed class UpdateEmployeeCommandHandler(IEmployeeRepository employees, 
         var email = request.Input.Email!.Trim();
         if (await employees.AnyAsync(existing => existing.Id != request.Id && existing.Email.ToUpper() == email.ToUpper(), cancellationToken))
             return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailNotUnique);
-        var department = await departments.GetByIdAsync(request.Input.DepartmentId, cancellationToken);
-        if (department is null) return Result.Failure<EmployeeDetail>(new ValidationError([
-            new("Employee.DepartmentUnavailable", "Select an available department.", ErrorType.Validation, "departmentId")]));
-        var items = request.Input.PayComponents!;
-        var typeIds = items.Select(item => item.PayComponentTypeId).ToArray();
-        var types = await componentTypes.GetAllAsync(type => typeIds.Contains(type.Id), cancellationToken);
-        List<Error> typeErrors = [];
-        for (var i = 0; i < items.Count; i++)
-            if (!types.Any(type => type.Id == items[i].PayComponentTypeId && !PayComponentType.IsCalculated(type.Name)))
-                typeErrors.Add(new("Employee.TypeUnavailable", "Select an available fixed pay component type.",
-                    ErrorType.Validation, $"payComponents[{i}].payComponentTypeId"));
-        if (typeErrors.Count > 0) return Result.Failure<EmployeeDetail>(new ValidationError(typeErrors.ToArray()));
+        var references = await EmployeeCatalogReferences.ResolveAsync(request.Input, departments, componentTypes, cancellationToken);
+        if (references.IsFailure) return Result.Failure<EmployeeDetail>(references.Error);
+        var typeIds = request.Input.PayComponents!.Select(item => item.PayComponentTypeId).ToArray();
         var omitted = employee.PayComponents.Where(item => !typeIds.Contains(item.PayComponentTypeId)).ToArray();
         var retainedIds = employee.PayComponents.Select(item => item.Id).ToHashSet();
         foreach (var item in omitted) components.Delete(item);
         var updated = employee.Update(request.Input, today);
         if (updated.IsFailure) return Result.Failure<EmployeeDetail>(updated.Error);
         await components.AddRangeAsync(employee.PayComponents.Where(item => !retainedIds.Contains(item.Id)), cancellationToken);
-        return EmployeeDetail.From(employee, department, types);
+        return EmployeeDetail.From(employee, references.Value.Department, references.Value.Types);
     }
 }

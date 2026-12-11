@@ -6,14 +6,16 @@ public enum EmployeeStatus { Active, Inactive }
 
 public sealed class Employee : BaseEntity
 {
-    public string FullName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string JobTitle { get; set; } = string.Empty;
-    public Guid DepartmentId { get; set; }
-    public Domain.Entities.Departments.Department Department { get; set; } = null!;
-    public DateOnly HireDate { get; set; }
-    public decimal BaseMonthlySalary { get; set; }
-    public EmployeeStatus Status { get; set; }
+    private Employee() { }
+
+    public string FullName { get; private set; } = string.Empty;
+    public string Email { get; private set; } = string.Empty;
+    public string JobTitle { get; private set; } = string.Empty;
+    public Guid DepartmentId { get; private set; }
+    public Domain.Entities.Departments.Department Department { get; private set; } = null!;
+    public DateOnly HireDate { get; private set; }
+    public decimal BaseMonthlySalary { get; private set; }
+    public EmployeeStatus Status { get; private set; }
     private readonly List<EmployeePayComponent> _payComponents = [];
     public IReadOnlyCollection<EmployeePayComponent> PayComponents => _payComponents.AsReadOnly();
 

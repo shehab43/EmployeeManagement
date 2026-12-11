@@ -164,7 +164,7 @@ internal static class EmployeeBrowseTests
         await context.Database.EnsureCreatedAsync();
         await EmployeeSeed.SeedAsync(context);
         var first = await context.Employees.OrderBy(employee => employee.Id).FirstAsync();
-        first.JobTitle = "Changed locally";
+        UpdateRetainedEmployee(first, "Changed locally", first.Status);
         await context.SaveChangesAsync();
         await EmployeeSeed.SeedAsync(context);
         if (await context.Employees.CountAsync() != 3 || first.JobTitle != "Changed locally")
@@ -203,8 +203,7 @@ internal static class EmployeeBrowseTests
             if (before != await Snapshot() || await context.Employees.IgnoreQueryFilters().CountAsync() != 3)
                 throw new InvalidOperationException("SQL seed changed retained employees/departments or audits");
             var alice = await context.Employees.SingleAsync(employee => employee.FullName == "Alice Morgan");
-            alice.JobTitle = "Transactional retention fixture";
-            alice.BaseMonthlySalary = 9999999999999999.99m;
+            UpdateRetainedEmployee(alice, "Transactional retention fixture", alice.Status, 9999999999999999.99m);
             await context.SaveChangesAsync();
             context.Employees.Remove(alice);
             await context.SaveChangesAsync();
@@ -238,9 +237,7 @@ internal static class EmployeeBrowseTests
         var alice = await context.Employees.SingleAsync(employee => employee.FullName == "Alice Morgan");
         if (alice.DepartmentId != engineering.Id)
             throw new InvalidOperationException("Seed did not reuse the retained department ID");
-        alice.JobTitle = "Retained title";
-        alice.BaseMonthlySalary = 9999999999999999.99m;
-        alice.Status = EmployeeStatus.Inactive;
+        UpdateRetainedEmployee(alice, "Retained title", EmployeeStatus.Inactive, 9999999999999999.99m);
         var finance = await context.Departments.SingleAsync(department => department.Name == "Finance");
         finance.Name = "Retained department";
         await context.SaveChangesAsync();
@@ -285,6 +282,15 @@ internal static class EmployeeBrowseTests
         catch (Microsoft.Data.Sqlite.SqliteException error) when (error.SqliteErrorCode == 19) { }
         if (await context.Employees.CountAsync() != 3)
             throw new InvalidOperationException("FK checks changed employees");
+    }
+
+    private static void UpdateRetainedEmployee(Employee employee, string title, EmployeeStatus status, decimal? salary = null)
+    {
+        var input = new EmployeeInput(employee.FullName, employee.Email, title, employee.DepartmentId,
+            employee.HireDate, salary ?? employee.BaseMonthlySalary, status,
+            employee.PayComponents.Select(item => new EmployeePayComponentInput(item.PayComponentTypeId, item.Amount)).ToArray());
+        if (employee.Update(input, DateOnly.FromDateTime(DateTime.UtcNow)).IsFailure)
+            throw new InvalidOperationException("Retention fixture update failed validation");
     }
 
     private static Task Money()
