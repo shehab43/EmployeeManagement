@@ -9,8 +9,20 @@ using Serilog;
 using Web.Api;
 using Web.Api.Extensions;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (!builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Seed:Auth"))
+    throw new InvalidOperationException("Authentication seeding is available only in Development.");
+
+if (builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(builder.Configuration["Jwt:SecretKey"]))
+{
+    builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Jwt:SecretKey"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64))
+    });
+}
 
 // Add services to the container.
 builder.Services.AddEndpointsApiExplorer();
@@ -35,8 +47,6 @@ if (app.Configuration.GetValue<bool>("Seed:Employees"))
 
 if (app.Configuration.GetValue<bool>("Seed:Auth"))
 {
-    if (!app.Environment.IsDevelopment())
-        throw new InvalidOperationException("Authentication seeding is available only in Development.");
     await using var scope = app.Services.CreateAsyncScope();
     await AuthSeed.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
         scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
