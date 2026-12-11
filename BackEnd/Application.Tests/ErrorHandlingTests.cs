@@ -176,7 +176,7 @@ internal static class ErrorHandlingTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         var logs = new ExceptionLogRecorder();
         builder.Logging.ClearProviders().AddProvider(logs);
-        builder.Services.AddPresentation(new ConfigurationBuilder().Build());
+        builder.Services.AddPresentation(new ConfigurationBuilder().AddInMemoryCollection(PayrollTestConfiguration.Values).Build());
         builder.Services.AddControllers().AddApplicationPart(typeof(ErrorTestController).Assembly);
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         await using var app = builder.Build();
@@ -206,6 +206,8 @@ internal static class ErrorHandlingTests
             using var invalidType = await client.PostAsJsonAsync("/error-tests/bind", new { age = "not-a-number" });
             await AssertProblem(invalidType, 400);
             Check(logs.Exceptions.Count == 3, "Unexpected exceptions were not logged exactly once each");
+            Check(logs.Exceptions.All(exception => !exception.ToString().Contains("test-only-sensitive")),
+                "Exception diagnostics leaked sensitive values");
         }
         finally { await app.StopAsync(); }
     }

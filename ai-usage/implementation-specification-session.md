@@ -2,6 +2,8 @@
 
 Date: 2026-12-10. Assistant: Codex. Scope: documentation only.
 
+Subsequent decision: after implementation began, the user paused it and approved the four-entity redesign; see [the redesign session](domain-redesign-session.md). This record preserves the original specification prompts/approvals; the current specification and ADR-0003 supersede its former five-entity schema.
+
 ## Full user prompt for this phase
 
 ```text

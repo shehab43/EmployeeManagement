@@ -1,0 +1,19 @@
+:host { --ink: #182c3a; --muted: #445665; --accent: #13596b; --line: #c9d5dd; --error: #9a241b; display: block; color: var(--ink); font: 1rem/1.5 "Segoe UI", sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 2rem 1rem; }
+header { border-top: .4rem solid var(--accent); padding-top: 1rem; margin-bottom: 2rem; }
+h1 { font-size: 2rem; margin: 0; } a { color: var(--accent); display: inline-block; padding: .5rem 0; }
+fieldset { border: 1px solid var(--line); padding: 1rem; margin: 0 0 1.5rem; min-width: 0; }
+legend { font-size: 1.2rem; font-weight: 600; padding: 0 .5rem; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
+label { display: block; font-weight: 600; margin-bottom: .4rem; }
+input, select { box-sizing: border-box; width: 100%; min-height: 44px; border: 1px solid var(--muted); border-radius: 0; padding: .5rem .75rem; color: var(--ink); background: white; font: inherit; }
+[aria-invalid="true"] { border-color: var(--error); }
+button { min-height: 44px; padding: .5rem 1.25rem; border: 1px solid var(--accent); background: var(--accent); color: white; font: inherit; font-weight: 600; cursor: pointer; }
+button.secondary { color: var(--accent); background: white; }
+button:disabled { color: var(--muted); background: #e4eaf0; border-color: var(--line); cursor: default; }
+:is(button, input, select, a):focus-visible { outline: 3px solid #a04d00; outline-offset: 3px; }
+.component-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.component-row button { margin-top: 1.9rem; }
+.error { color: var(--error); margin: .35rem 0 0; } .error:empty { display: none; }
+dl { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); } dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .fields, .component-row, dl { grid-template-columns: minmax(0, 1fr); } .component-row button { margin-top: 0; justify-self: start; } }

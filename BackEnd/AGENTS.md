@@ -296,7 +296,7 @@ Keep requests, handlers, validators, and operation-specific response models clos
 
 
 
-\## 5. Repository and IQueryable Rules
+## 5. Repository and IQueryable Rules
 
 
 
@@ -325,6 +325,15 @@ Keep requests, handlers, validators, and operation-specific response models clos
 
 
 Do not introduce a new query abstraction if the existing implementation already satisfies the requirement.
+
+### Mandatory entity repositories
+
+- Application handlers, validators and feature services inject entity-specific interfaces, never `IGenericRepository<TEntity>` directly.
+- Put contracts in `Domain/Abstractions/Contracts`: IEmployeeRepository, IDepartmentRepository, IPayComponentTypeRepository and IEmployeePayComponentRepository. Apply the same convention to other persisted entities; Employee is the sole authentication identity.
+- Each interface inherits the existing generic repository interface; each Infrastructure implementation inherits GenericRepository<TEntity>. Reuse inherited CRUD without copying it or adding trivial forwarding methods.
+- Add named entity queries for email uniqueness, catalog availability, employee payroll inputs and employee list filtering/projection/pagination. Keep database query composition and EF details in Infrastructure, preserving cancellation, tracking and soft-delete filters.
+- Register each implementation scoped with the existing ApplicationDbContext. Repositories use the existing transaction boundary and never independently save or commit.
+- EmployeePayComponent remains part of Employee's aggregate. Its repository serves employee command orchestration; expose no separate child mutation API/service that bypasses Employee invariants. Keep read-only catalogs read-only.
 
 
 
@@ -412,37 +421,24 @@ Rules:
 
 
 
-\## 9. Validation
+## 9. Validation
 
+Use the Takwene Artist structure as the reference, adapted to this repository's approved behavior. Before editing, inspect `CreateEmployeeCommandValidator`, its Domain errors, entity repository and the existing `ValidationBehavior`.
 
+- Put `<RequestName>Validator : AbstractValidator<TRequest>` in its own file beside the request/handler. Compose shared input/item validators rather than repeating adapters over an entire Domain validation result.
+- Use `RuleFor`, built-in validators where compatible with existing semantics, explicit `WithMessage(error.Description)` and `WithErrorCode(error.Code)`. Keep reusable errors in the corresponding Domain error class. Reuse framework-independent precision/email predicates where built-ins would change accepted inputs.
+- Inject entity-specific repository interfaces for database-dependent request validation; use `MustAsync` and propagate cancellation. A bulk `CustomAsync` check is appropriate when it avoids per-item database queries and must emit multiple indexed errors.
+- Register through the existing Application assembly scan and execute through MediatR `ValidationBehavior`, before the command transaction pipeline. Handlers assume this request boundary; tests of request validation must exercise it.
 
-Use FluentValidation and the existing MediatR ValidationBehavior.
+Mandatory safeguards:
 
+1. Execute validators and their scoped database operations sequentially. Use the existing sequential pipeline, not `Task.WhenAll` over a shared DbContext.
+2. Use `CascadeMode.Stop`, dependent rules or conditional validation to skip database reads when basic input fails. Preserve precedence: basic400, then an update's missing-target404, then email409, then catalog400.
+3. Retain database unique/check/FK constraints and centralized race-condition mapping. Prechecks never replace database integrity.
+4. Preserve Domain error classification and HTTP400/404/409 behavior. For a non-validation failure emitted from a validator, supply its Domain Error through `WithState`; the existing pipeline preserves that classification. Resource-not-found handling, authorization and payroll eligibility stay in their appropriate use-case/business layer.
+5. Preserve lower-camel property names, nested paths such as `payComponents[1].amount`, error codes and descriptions. Use property overrides; test both validator and API errors.
 
-
-Rules:
-
-
-
-\- Validate incoming commands and queries as appropriate.
-
-\- Validate required fields, formats, ranges, and business constraints.
-
-\- Preserve property names, error codes, and validation messages.
-
-\- Support field-level validation errors.
-
-\- Execute validators sequentially when they may share scoped dependencies.
-
-\- Preserve asynchronous validation and cancellation support.
-
-\- Avoid unnecessary duplicated validation.
-
-\- Enforce domain invariants independently of client-side validation.
-
-\- Use database constraints for data integrity requirements such as uniqueness.
-
-\- Handle database uniqueness violations appropriately to prevent concurrency-related defects.
+Keep independent Domain creation/update invariants. Avoid repeating the same request-validation pass inside handlers. Catalog rows loaded for execution still require disappearance/race guards; keep those checks with the loaded data. API string/date/month parsing belongs in transport mapping, not financial services. Payroll configuration keeps ADR-0003's Options Pattern, `IValidateOptions` and startup validation. Add request validators only for actual request rules: parameterless catalog queries need none, and a new identifier rejection must not silently replace an established404 with400.
 
 
 

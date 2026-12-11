@@ -35,6 +35,7 @@ The project prioritizes maintainability, readability, scalability, testability, 
 
 - Follow this file for repository-wide instructions.
 - Follow the nearest applicable `AGENTS.md` for technology-specific instructions.
+- For backend validation or repository changes, apply the mandatory conventions in `BackEnd/AGENTS.md` sections 5 and 9.
 - Read relevant documentation before implementing a feature.
 - Use `GLOSSARY.md` as the source of truth for established business terminology.
 - Do not silently override documented architectural decisions.
