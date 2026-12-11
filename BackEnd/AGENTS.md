@@ -329,7 +329,7 @@ Do not introduce a new query abstraction if the existing implementation already 
 ### Mandatory entity repositories
 
 - Application handlers, validators and feature services inject entity-specific interfaces, never `IGenericRepository<TEntity>` directly.
-- Put contracts in `Domain/Abstractions/Contracts`: IEmployeeRepository, IDepartmentRepository, IPayComponentTypeRepository and IEmployeePayComponentRepository. Apply the same convention to other persisted entities; IUserRepository already complies.
+- Put contracts in `Domain/Abstractions/Contracts`: IEmployeeRepository, IDepartmentRepository, IPayComponentTypeRepository and IEmployeePayComponentRepository. Apply the same convention to other persisted entities; Employee is the sole authentication identity.
 - Each interface inherits the existing generic repository interface; each Infrastructure implementation inherits GenericRepository<TEntity>. Reuse inherited CRUD without copying it or adding trivial forwarding methods.
 - Add named entity queries for email uniqueness, catalog availability, employee payroll inputs and employee list filtering/projection/pagination. Keep database query composition and EF details in Infrastructure, preserving cancellation, tracking and soft-delete filters.
 - Register each implementation scoped with the existing ApplicationDbContext. Repositories use the existing transaction boundary and never independently save or commit.

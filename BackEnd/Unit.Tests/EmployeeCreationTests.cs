@@ -5,6 +5,14 @@ namespace Unit.Tests;
 
 public class EmployeeCreationTests
 {
+    [Fact]
+    public void New_employee_has_no_credentials_and_the_employee_role()
+    {
+        var employee = Employee.Create(Valid, Today).Value;
+        Assert.Null(employee.PasswordHash);
+        Assert.Equal(EmployeeRole.Employee, employee.Role);
+    }
+
     internal static readonly DateOnly Today = new(2026, 12, 10);
     internal static EmployeeInput Valid => new("  Alex Morgan  ", " alex@example.test ", " Engineer ",
         Guid.Parse("20000000-0000-0000-0000-000000000001"), Today, 10000m, EmployeeStatus.Active, []);

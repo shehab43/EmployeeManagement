@@ -1,1 +1,11 @@
+@if (auth.isAuthenticated()) {
+  <header>
+    <nav aria-label="Account navigation">
+      @if (auth.role() === 'HR') { <a routerLink="/employees">Employees</a> }
+      @if (auth.role() === 'Employee') { <a [routerLink]="['/employees', auth.employeeId(), 'payslip']">My payslip</a> }
+      <button type="button" (click)="logout()">Sign out</button>
+    </nav>
+  </header>
+}
+@if (auth.accessDenied()) { <p role="alert">Access denied.</p> }
 <router-outlet />

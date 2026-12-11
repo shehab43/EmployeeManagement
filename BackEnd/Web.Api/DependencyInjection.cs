@@ -3,6 +3,10 @@ using Web.Api.Infrastructure;
 using Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Security.Claims;
+using Domain.Abstractions.Contracts;
+using Domain.Entities.Employees;
 using Web.Api.Configuration;
 
 namespace Web.Api
@@ -15,6 +19,47 @@ namespace Web.Api
             services.AddOptions<PayrollOptions>().Bind(configuration.GetSection("Payroll")).ValidateOnStart();
             services.AddSingleton(serviceProvider => serviceProvider.GetRequiredService<IOptions<PayrollOptions>>().Value.ToRules());
             services.AddExceptionHandler<GlobalExceptionHandler>();
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("HR", policy => policy.RequireAuthenticatedUser().RequireRole(nameof(EmployeeRole.HR)));
+                options.AddPolicy("PayslipAccess", policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
+                {
+                    if (context.User.IsInRole(nameof(EmployeeRole.HR))) return true;
+                    if (!context.User.IsInRole(nameof(EmployeeRole.Employee)) || context.Resource is not HttpContext http) return false;
+                    return Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)
+                        && Guid.TryParse(http.Request.RouteValues["id"]?.ToString(), out var targetId)
+                        && actorId == targetId;
+                }));
+            });
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var idText = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        var role = context.Principal?.FindFirstValue(ClaimTypes.Role);
+                        if (!Guid.TryParse(idText, out var id)) { context.Fail("Invalid identity."); return; }
+                        var employee = await context.HttpContext.RequestServices.GetRequiredService<IEmployeeRepository>()
+                            .GetByIdAsync(id, context.HttpContext.RequestAborted);
+                        if (employee is null || employee.Status != EmployeeStatus.Active || employee.Role.ToString() != role)
+                            context.Fail("Employee access is no longer valid.");
+                    },
+                    OnChallenge = async context =>
+                    {
+                        context.HandleResponse();
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        context.Response.ContentType = "application/problem+json";
+                        await context.Response.WriteAsJsonAsync(ProblemDetailsMapper.Create(AuthErrors.Unauthorized, context.HttpContext));
+                    },
+                    OnForbidden = async context =>
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        context.Response.ContentType = "application/problem+json";
+                        await context.Response.WriteAsJsonAsync(ProblemDetailsMapper.Create(AuthErrors.Forbidden, context.HttpContext));
+                    }
+                };
+            });
             services.AddProblemDetails();
             services.AddControllers().ConfigureApiBehaviorOptions(options =>
             {

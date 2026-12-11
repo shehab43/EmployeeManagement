@@ -29,7 +29,7 @@ internal static class EmployeePayslipApiTests
         await connection.OpenAsync();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters", ["Jwt:Issuer"] = "AuthTests", ["Jwt:Audience"] = "AuthTests" });
         builder.Logging.ClearProviders();
         builder.Services.AddPresentation(builder.Configuration);
         builder.Services.AddApplication(builder.Configuration);
@@ -40,7 +40,7 @@ internal static class EmployeePayslipApiTests
         builder.Services.AddScoped<ITransactionManager, NoPersistence>();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         await using var app = builder.Build();
-        app.UseExceptionHandler(); app.UseSwagger(); app.MapControllers();
+        app.UseExceptionHandler(); app.UseSwagger(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
         Guid firstId, lastId, inactiveId, deletedId;
         await using (var scope = app.Services.CreateAsyncScope())
         {
@@ -66,6 +66,7 @@ internal static class EmployeePayslipApiTests
         try
         {
             using var client = new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()) };
+            await AuthTestClient.AsHr(app, client);
             foreach (var id in new[] { firstId, lastId })
             {
                 using var response = await client.GetAsync($"/employees/{id}/payslip?month=2020-01");

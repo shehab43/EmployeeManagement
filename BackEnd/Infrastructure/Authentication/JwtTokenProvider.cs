@@ -10,32 +10,35 @@ namespace Infrastructure.Authentication;
 internal sealed class JwtTokenProvider : ITokenProvider
 {
     private readonly JwtOptions _jwtOptions;
+    private readonly TimeProvider _clock;
 
-    public JwtTokenProvider(IOptions<JwtOptions> jwtOptions)
+    public JwtTokenProvider(IOptions<JwtOptions> jwtOptions, TimeProvider clock)
     {
         _jwtOptions = jwtOptions.Value;
+        _clock = clock;
     }
 
-    public string CreateAccessToken(Guid userId, string email, string role)
+    public IssuedAccessToken CreateAccessToken(Guid employeeId, string email, string role)
     {
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-            new(ClaimTypes.NameIdentifier, userId.ToString()),
+            new(JwtRegisteredClaimNames.Sub, employeeId.ToString()),
+            new(ClaimTypes.NameIdentifier, employeeId.ToString()),
             new(ClaimTypes.Email, email),
             new(ClaimTypes.Role, role)
         };
 
+        var expiresAt = _clock.GetUtcNow().AddMinutes(_jwtOptions.ExpirationMinutes);
         var descriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddMinutes(_jwtOptions.ExpirationMinutes),
+            Expires = expiresAt.UtcDateTime,
             Issuer = _jwtOptions.Issuer,
             Audience = _jwtOptions.Audience,
             SigningCredentials = CreateSigningCredentials()
         };
 
-        return WriteToken(descriptor);
+        return new IssuedAccessToken(WriteToken(descriptor), expiresAt);
     }
 
     private SigningCredentials CreateSigningCredentials()

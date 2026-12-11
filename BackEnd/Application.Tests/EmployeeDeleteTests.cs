@@ -33,7 +33,7 @@ internal static class EmployeeDeleteTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
+        { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters", ["Jwt:Issuer"] = "AuthTests", ["Jwt:Audience"] = "AuthTests" });
         builder.Logging.ClearProviders();
         builder.Services.AddPresentation(builder.Configuration);
         builder.Services.AddApplication(builder.Configuration);
@@ -47,7 +47,7 @@ internal static class EmployeeDeleteTests
         await using var app = builder.Build();
         app.UseExceptionHandler();
         app.UseSwagger();
-        app.MapControllers();
+        app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
         Guid id, otherId;
         string departmentBefore, typesBefore, otherBefore;
         (Guid Id, Guid EmployeeId, Guid PayComponentTypeId, decimal Amount)[] itemsBefore;
@@ -77,6 +77,7 @@ internal static class EmployeeDeleteTests
         {
             using var client = new HttpClient { BaseAddress = new(app.Services.GetRequiredService<IServer>()
                 .Features.Get<IServerAddressesFeature>()!.Addresses.Single()) };
+            await AuthTestClient.AsHr(app, client);
             var departmentContract = await client.GetStringAsync("/departments");
             var typeContract = await client.GetStringAsync("/pay-component-types");
             var otherContract = await client.GetStringAsync($"/employees/{otherId}");
@@ -105,7 +106,7 @@ internal static class EmployeeDeleteTests
                 var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var stored = await context.Employees.IgnoreQueryFilters().SingleAsync(row => row.Id == id);
                 var components = await context.EmployeePayComponents.IgnoreQueryFilters().Where(row => row.EmployeeId == id).ToListAsync();
-                Check(components.Count == 2 && new BaseEntity[] { stored }.Concat(components).All(row => row.IsDeleted && row.DeletedAt is not null && row.DeletedBy is null), "Physical deletion or missing anonymous deletion audits");
+                Check(components.Count == 2 && new BaseEntity[] { stored }.Concat(components).All(row => row.IsDeleted && row.DeletedAt is not null && row.DeletedBy == Guid.Parse("10000000-0000-0000-0000-000000000002")), "Physical deletion or authenticated deletion audit missing");
                 Check(components.All(row => row.DeletedAt == stored.DeletedAt), "Graph did not share the save boundary");
                 Check(stored.FullName == "Delete fixture" && stored.Email == "delete@example.test" && stored.BaseMonthlySalary == 10000m && stored.UpdatedOn is null, "Deletion changed employee data");
                 Check(components.OrderBy(row => row.Id).Select(row => (row.Id, row.EmployeeId, row.PayComponentTypeId, row.Amount)).SequenceEqual(itemsBefore), "Deletion changed component data");

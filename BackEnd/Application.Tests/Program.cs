@@ -4,7 +4,7 @@ using Application.Abstractions.Persistence;
 using Domain.Common;
 using MediatR;
 using Domain.Abstractions.Contracts;
-using Domain.Entities.Users;
+using Domain.Entities.Departments;
 using Infrastructure;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +39,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Pagination response contract is unchanged", Pagination)
 };
 var failures = 0;
-var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).Concat(EmployeePayslipApiTests.Cases).ToArray();
+var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).Concat(EmployeePayslipApiTests.Cases).Concat(AuthSeedTests.Cases).Concat(AuthApiTests.Cases).ToArray();
 foreach (var test in allTests)
 {
     try { await test.Run(); Console.WriteLine($"PASS {test.Name}"); }
@@ -238,9 +238,9 @@ static async Task ScopedPersistence()
     var manager = scope.ServiceProvider.GetRequiredService<ITransactionManager>();
     Check(ReferenceEquals(manager, scope.ServiceProvider.GetRequiredService<ITransactionManager>()));
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await scope.ServiceProvider.GetRequiredService<IUserRepository>().AddAsync(new User { Id = Guid.NewGuid() });
-    await scope.ServiceProvider.GetRequiredService<IGenericRepository<User>>().AddAsync(new User { Id = Guid.NewGuid() });
-    Check(context.ChangeTracker.Entries<User>().Count() == 2);
+    await scope.ServiceProvider.GetRequiredService<IDepartmentRepository>().AddAsync(new Department { Id = Guid.NewGuid(), Name = Guid.NewGuid().ToString() });
+    await scope.ServiceProvider.GetRequiredService<IGenericRepository<Department>>().AddAsync(new Department { Id = Guid.NewGuid(), Name = Guid.NewGuid().ToString() });
+    Check(context.ChangeTracker.Entries<Department>().Count() == 2);
     manager.DiscardChanges();
     Check(!context.ChangeTracker.Entries().Any());
     await using var otherScope = provider.CreateAsyncScope();

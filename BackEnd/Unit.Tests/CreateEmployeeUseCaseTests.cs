@@ -99,6 +99,8 @@ public class CreateEmployeeUseCaseTests
     internal class MemoryEmployees : MemoryRepository<Employee>, IEmployeeRepository
     {
         public MemoryEmployees(IEnumerable<Employee>? employees = null) => Rows.AddRange(employees ?? []);
+        public Task<Employee?> GetByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+            Task.FromResult(GetAll().SingleOrDefault(employee => employee.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
         public virtual Task<bool> ExistsByEmailAsync(string email, Guid? excludingEmployeeId = null, CancellationToken cancellationToken = default) =>
             AnyAsync(employee => employee.Id != excludingEmployeeId && employee.Email.ToUpper() == email.Trim().ToUpperInvariant(), cancellationToken);
         public Task<PageinatedList<EmployeeSummary>> GetPageAsync(int pageNumber, int pageSize, string? search, CancellationToken cancellationToken = default)

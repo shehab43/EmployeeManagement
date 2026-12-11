@@ -44,7 +44,7 @@ internal static class EmployeeBrowseTests
         builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters"
+            ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters", ["Jwt:Issuer"] = "AuthTests", ["Jwt:Audience"] = "AuthTests"
         });
         builder.Logging.ClearProviders();
         builder.Services.AddPresentation(builder.Configuration);
@@ -58,7 +58,7 @@ internal static class EmployeeBrowseTests
         await using var app = builder.Build();
         app.UseExceptionHandler();
         app.UseSwagger();
-        app.MapControllers();
+        app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -70,6 +70,7 @@ internal static class EmployeeBrowseTests
         {
             using var client = new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>()
                 .Features.Get<IServerAddressesFeature>()!.Addresses.Single()) };
+            await AuthTestClient.AsHr(app, client);
             using var response = await client.GetAsync("/employees?pageSize=1&search=%20aLiCe%20");
             if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"Employee HTTP failed: {(int)response.StatusCode}");
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -196,11 +197,13 @@ internal static class EmployeeBrowseTests
                 Departments = await context.Departments.IgnoreQueryFilters().AsNoTracking().OrderBy(department => department.Id).ToArrayAsync()
             });
             var before = await Snapshot();
+            var beforeAllCount = await context.Employees.IgnoreQueryFilters().CountAsync();
+            var beforeActiveCount = await context.Employees.CountAsync();
             await EmployeeSeed.SeedAsync(context);
             context.ChangeTracker.Clear();
             await EmployeeSeed.SeedAsync(context);
             context.ChangeTracker.Clear();
-            if (before != await Snapshot() || await context.Employees.IgnoreQueryFilters().CountAsync() != 3)
+            if (before != await Snapshot() || await context.Employees.IgnoreQueryFilters().CountAsync() != beforeAllCount)
                 throw new InvalidOperationException("SQL seed changed retained employees/departments or audits");
             var alice = await context.Employees.SingleAsync(employee => employee.FullName == "Alice Morgan");
             UpdateRetainedEmployee(alice, "Transactional retention fixture", alice.Status, 9999999999999999.99m);
@@ -213,9 +216,9 @@ internal static class EmployeeBrowseTests
             context.ChangeTracker.Clear();
             await EmployeeSeed.SeedAsync(context);
             context.ChangeTracker.Clear();
-            if (deleted != await Snapshot() || await context.Employees.CountAsync() != 2)
+            if (deleted != await Snapshot() || await context.Employees.CountAsync() != beforeActiveCount - 1)
                 throw new InvalidOperationException("SQL seed changed/restored deleted values or audits");
-            Console.WriteLine("PASS SQL Server: 3 retained employees; repeated seed preserves all values/audits, including modified soft-deleted employee (rolled back)");
+            Console.WriteLine($"PASS SQL Server: {beforeAllCount} retained employees; repeated seed preserves all values/audits, including modified soft-deleted employee (rolled back)");
         }
         finally { await transaction.RollbackAsync(); }
         return 0;

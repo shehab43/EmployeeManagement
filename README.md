@@ -28,6 +28,14 @@ Tax brackets, social insurance rate, and the default-disabled optional cap are i
 
 Frontend state uses native Angular Signals, with Angular Services for API communication and RxJS for asynchronous operations where appropriate. Keep state local to components; use a feature-scoped service for shared state only when necessary. Do not introduce NgRx, NgRx Signal Store, or unnecessary state-management abstractions.
 
+## JWT authentication bonus: Development setup
+
+The implementation follows [AUTH-001–AUTH-007](docs/auth-requirements-analysis.md). Employee is the sole login identity. All employee, catalog, and payroll endpoints require a JWT. HR can use all of them; an Employee can read only their own payslip. Public `POST /auth/login` returns `accessToken`, UTC `expiresAt`, `employeeId`, and `role`.
+
+Apply the forward EF migration before starting the API. For a fresh Development database, enable the existing sample seed and then the authentication seed with `Seed__Employees=true` and `Seed__Auth=true`. Supply `Seed__OmarPassword`, `Seed__AlicePassword`, and `Jwt__SecretKey` through environment variables or .NET User Secrets. The signing key must be at least 32 UTF-8 bytes. `Jwt__Issuer`, `Jwt__Audience`, and `Jwt__ExpirationMinutes` are configurable; the lifetime defaults to 30 minutes. Startup rejects invalid JWT settings, and enabled auth seeding rejects missing passwords or conflicting sample state. Never commit or log secrets.
+
+The seed uses the existing hasher, creates no extra employees, and preserves credentials and roles on reruns. Existing and newly created employees default to Employee with no credentials. Omar receives HR only when his credentials are first provisioned; Alice remains Employee. There is no registration or credential-management API. Angular keeps tokens only in memory: reload, expiration, or logout requires another login. Logout does not revoke a JWT held elsewhere before expiration. The backend checks current employee status and role on protected requests.
+
 ## Known limitations
 
 - Historical reproducibility is outside the approved scope: recalculating the same month after employee data or payroll configuration changes can produce a different result.
@@ -35,7 +43,7 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 - An employee who is Inactive today cannot receive a calculation for an earlier month when they were Active; historical employment status is not restored.
 - Partial-month employment always uses full monthly base salary and fixed allowances; attendance-based adjustments and partial-month deductions are excluded.
 - The assessment uses illustrative configurable financial rules rather than any country's statutory payroll rules. Routine implementation defaults are recorded in the specification, without extending the approved scope.
-- Employee endpoints serve the mandatory local demo without login. Production access control and deployment are outside this delivery.
+- Production deployment, credential management, and token revocation are outside this assessment delivery.
 - The template emits an AutoMapper development/testing license warning. No production license is asserted here.
 
 ## Analysis and AI usage
