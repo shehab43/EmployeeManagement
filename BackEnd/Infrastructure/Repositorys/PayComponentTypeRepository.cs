@@ -10,15 +10,10 @@ public sealed class PayComponentTypeRepository(ApplicationDbContext context) : G
     private IQueryable<PayComponentType> AvailableTypes() => GetAll().Where(type =>
         type.Name.Trim().ToUpper() != "INCOME TAX" && type.Name.Trim().ToUpper() != "SOCIAL INSURANCE");
 
-    public Task<IReadOnlyList<PayComponentType>> GetAvailableByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PayComponentType>> GetAvailableByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
         var typeIds = ids.Distinct().ToArray();
-        return ReadAsync(AvailableTypes().Where(type => typeIds.Contains(type.Id)), cancellationToken);
+        return await AvailableTypes().Where(type => typeIds.Contains(type.Id)).ToListAsync(cancellationToken);
     }
 
-    public Task<IReadOnlyList<PayComponentType>> GetCatalogAsync(CancellationToken cancellationToken = default) =>
-        ReadAsync(AvailableTypes().OrderBy(type => type.Kind).ThenBy(type => type.Name).ThenBy(type => type.Id), cancellationToken);
-
-    private static async Task<IReadOnlyList<PayComponentType>> ReadAsync(IQueryable<PayComponentType> query, CancellationToken cancellationToken) =>
-        await query.ToListAsync(cancellationToken);
 }

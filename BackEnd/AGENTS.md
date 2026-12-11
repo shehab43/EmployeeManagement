@@ -136,7 +136,7 @@ Rules:
 
 
 
-\- Do not reference Entity Framework Core.
+\- Use EF Core async query execution only for the approved list-query pattern in section 5; keep DbContext and persistence implementations in Infrastructure.
 
 \- Do not depend on DbContext.
 
@@ -168,7 +168,7 @@ Responsible for:
 
 \- Transaction management.
 
-\- Pagination execution.
+\- Persistence and repository query execution.
 
 \- Database migrations.
 
@@ -182,7 +182,7 @@ Rules:
 
 
 
-\- Keep EF Core-specific APIs inside Infrastructure.
+\- Keep EF Core persistence APIs inside Infrastructure; Application list queries follow section 5.
 
 \- Implement the abstractions defined in the inner layers.
 
@@ -310,7 +310,7 @@ Keep requests, handlers, validators, and operation-specific response models clos
 
 \- Use LINQ for filtering, sorting, and projection.
 
-\- Execute EF Core-specific asynchronous operations through Infrastructure implementations.
+\- Execute list queries asynchronously in Application using the approved Takwene pattern below. Other EF operations remain in Infrastructure.
 
 \- Do not materialize entire database tables before filtering or pagination.
 
@@ -331,9 +331,16 @@ Do not introduce a new query abstraction if the existing implementation already 
 - Application handlers, validators and feature services inject entity-specific interfaces, never `IGenericRepository<TEntity>` directly.
 - Put contracts in `Domain/Abstractions/Contracts`: IEmployeeRepository, IDepartmentRepository, IPayComponentTypeRepository and IEmployeePayComponentRepository. Apply the same convention to other persisted entities; Employee is the sole authentication identity.
 - Each interface inherits the existing generic repository interface; each Infrastructure implementation inherits GenericRepository<TEntity>. Reuse inherited CRUD without copying it or adding trivial forwarding methods.
-- Add named entity queries for email uniqueness, catalog availability, employee payroll inputs and employee list filtering/projection/pagination. Keep database query composition and EF details in Infrastructure, preserving cancellation, tracking and soft-delete filters.
+- Add named entity queries for email uniqueness, catalog-reference validation and employee payroll inputs. Start entity-specific queries from inherited GetAll()/GetAll(predicate), composing includes and tracking as needed.
 - Register each implementation scoped with the existing ApplicationDbContext. Repositories use the existing transaction boundary and never independently save or commit.
 - EmployeePayComponent remains part of Employee's aggregate. Its repository serves employee command orchestration; expose no separate child mutation API/service that bypasses Employee invariants. Keep read-only catalogs read-only.
+
+### List queries (approved Takwene pattern)
+
+- Inject the entity-specific repository into each list handler and start with inherited GetAll()/GetAll(predicate). Compose use-case filtering, searching and deterministic ordering in the handler, then use the existing Project<TResponse>() AutoMapper extension.
+- Pass the projected IQueryable to Application's PageinatedList<TResponse>.CreateAsync for paginated endpoints. This is the single implementation of count/skip/take; preserve sequential async execution and cancellation. Non-paginated lists materialize the projected query asynchronously without adding pagination.
+- Keep response DTOs and projection profiles in Application, SQL query roots and persistence in Infrastructure, and repository contracts in Domain. Application may use EF async query extensions for this pattern but never DbContext. Preserve inherited no-tracking queries and global soft-delete filters.
+- Configure mappings through the existing assembly scan and initialize AutoMapperExtensions.Mapper in the host bootstrap. Repository list/projection methods and a separate pagination service are unnecessary for this pattern.
 
 
 
@@ -706,7 +713,7 @@ Before completing a task:
 
 
 
-\- Do not reintroduce EF Core into Application or Domain.
+\- Keep Domain free of EF Core. Application's EF usage is limited to the approved list-query pattern in section 5.
 
 \- Do not reintroduce IUnitOfWork.
 

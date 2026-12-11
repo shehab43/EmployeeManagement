@@ -1,7 +1,159 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The employee list, creation, current detail, read-only catalogs, atomic editing, soft deletion, and itemized monthly payslips are integrated. Start with [setup and demo](docs/setup.md), [architecture and dependencies](docs/architecture.md), and [verification and submission limitations](docs/submission-verification.md). Feature contracts: [browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [deletion](docs/employee-soft-delete.md), and [payslips/configuration](docs/employee-payslip.md).
+The employee list, creation, current detail, read-only catalogs, atomic editing, soft deletion, and itemized monthly payslips are integrated. Start with [Getting Started](#getting-started) below. Further reading: [architecture and dependencies](docs/architecture.md), [verification and submission limitations](docs/submission-verification.md), and feature contracts for [browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [deletion](docs/employee-soft-delete.md), and [payslips/configuration](docs/employee-payslip.md).
+
+## Getting Started
+
+The commands below use **PowerShell**. Run backend commands from the repository root and keep that terminal open: its environment settings are needed for migrations and API restarts. Use a second terminal for Angular.
+
+### 1. Prerequisites
+
+- **.NET 10 SDK** and ASP.NET Core 10 runtime (`net10.0`). A newer SDK can also build the project when the .NET 10 runtime is installed; verification used SDK 11.0.101 with runtime 10.0.16.
+- **Node.js 24**, version **24.15.0 or later**; verified with **24.22.2** and **npm 12.2.3** (the project's declared npm version).
+- **Angular/CLI 22.3**, installed locally by `npm ci`; no global Angular CLI installation is needed.
+- A running **SQL Server** instance, such as SQL Server Developer or Express, and a login permitted to create the demo database and apply migrations. The example uses Windows authentication against `localhost`; change the server name for a named instance or remote server.
+- **Git**, PowerShell, a current browser, and internet access to restore NuGet/npm packages. EF CLI **10.0.7** is installed by the commands below, matching the project's EF packages.
+
+### 2. Clone the Repository
+
+```powershell
+git clone https://github.com/shehab43/EmployeeManagement.git
+cd EmployeeManagement
+```
+
+| Location | Contents |
+|---|---|
+| `BackEnd/EmployeeManagement.sln` | Backend solution: Domain, Application, Infrastructure, Web API and tests |
+| `BackEnd/Web.Api/` | API host and configuration |
+| `FrontEnd/EmployeeManagement/` | Angular application and development API proxy |
+| `docs/` | Requirements, architecture, decisions and feature documentation |
+| `ai-usage/` | AI assistance and verification records |
+
+### 3. Database Setup
+
+Use a new database named `EmployeeManagementDemo` for evaluation. SQL Server must already be running. These process-local overrides replace the template connection settings and require no private configuration files or pre-existing User Secrets:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__DefaultConnection = 'Server=localhost;Database=EmployeeManagementDemo;Integrated Security=True;TrustServerCertificate=True'
+$env:Jwt__SecretKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
+$env:Seed__Employees = 'true'
+$env:Seed__Auth = 'true'
+$env:Seed__OmarPassword = 'Admin@12345'
+$env:Seed__AlicePassword = 'Employee@12345'
+
+dotnet restore BackEnd/EmployeeManagement.sln
+
+$efTools = Join-Path ([IO.Path]::GetTempPath()) 'employee-management-ef-10.0.7'
+dotnet tool install dotnet-ef --version 10.0.7 --tool-path "$efTools"
+& "$efTools/dotnet-ef" database update --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api
+& "$efTools/dotnet-ef" migrations list --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api
+```
+
+For SQL Express, replace `Server=localhost` with your instance, for example `Server=localhost\SQLEXPRESS`. For SQL authentication, replace `Integrated Security=True` with `User ID=<your-login>;Password=<your-password>` in the environment value; keep actual SQL credentials outside source control. `TrustServerCertificate=True` is for this local Development setup.
+
+Migrations create the database/schema and four reusable pay component types. Expect four applied migrations, ending in `EmployeeAuthentication`. On the first API startup, the enabled seeds automatically add departments and three fictional employees, then hash and provision Omar's HR credentials and Alice's Employee credentials. Maya remains inactive without credentials. Rerunning seeds preserves existing records, passwords and roles. Startup does not apply migrations; run `database update` first. No database reset is needed.
+
+Both base and Development settings target the dedicated `EmployeeManagementDemo` database. Environment variables or .NET User Secrets can override that target. To check the database EF will use, run:
+
+```powershell
+& "$efTools/dotnet-ef" dbcontext info --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api
+```
+
+In Visual Studio's Package Manager Console, apply the same environment settings **in that console**, then use the explicit projects and connection:
+
+```powershell
+Get-DbContext -Project Infrastructure -StartupProject Web.Api
+Update-Database -Project Infrastructure -StartupProject Web.Api -Connection 'Server=localhost;Database=EmployeeManagementDemo;Integrated Security=True;TrustServerCertificate=True'
+```
+
+An existing `Users` table alongside unrelated migration IDs means the selected database belongs to another schema/version. Select a new dedicated database and apply the full chain; do not insert migration-history rows or delete individual tables to force it through.
+
+### 4. Run the Backend
+
+In the same terminal, with the settings above still active:
+
+```powershell
+dotnet restore BackEnd/EmployeeManagement.sln
+dotnet run --project BackEnd/Web.Api --no-launch-profile --urls http://localhost:5100
+```
+
+- API base URL: **http://localhost:5100** (for example, `POST /auth/login` and `GET /employees`). There is no backend `/api` prefix.
+- Swagger UI: **http://localhost:5100/swagger**.
+- OpenAPI document: **http://localhost:5100/swagger/v1/swagger.json**.
+
+The explicit URL bypasses the template launch-profile port. Keep this terminal running. Swagger is available in Development; employee, catalog and payslip endpoints require authentication.
+
+### 5. Run the Frontend
+
+Open a second terminal at the repository root:
+
+```powershell
+cd FrontEnd/EmployeeManagement
+npm ci
+npm start -- --host localhost --port 4200
+```
+
+Open **http://localhost:4200/login**. The checked-in `proxy.conf.json` forwards `/api/**` to `http://localhost:5100` and removes `/api` before forwarding. No API URL change is required for these commands. If you change the backend port, update the proxy target and restart Angular.
+
+### 6. Demo Login Credentials
+
+**These are public, Development-only demonstration credentials**, explicitly supplied by the setup block above. Use them only with fictional evaluation data.
+
+| Account | Email | Password | Access |
+|---|---|---|---|
+| HR | [omar.hassan@example.test](mailto:omar.hassan@example.test) | `Admin@12345` | Full employee management, catalog lookup and payroll functionality |
+| Employee | [alice.morgan@example.test](mailto:alice.morgan@example.test) | `Employee@12345` | Own payslip only |
+
+Authentication seeding is opt-in and rejected outside Development. Ordinary employee creation supplies no credentials. Tokens remain in browser memory and expire after 30 minutes by default; reloading the page requires login again. Existing seeded passwords are never overwritten, so these logins require a fresh database or accounts first provisioned with these values.
+
+### 7. How to Test the Application
+
+1. Sign in as **Omar**. The employee list opens. Search for `alice`, then clear the search to restore all employees.
+2. Choose **Create employee**. Supply a unique email, department, job title, Active status and a hire date no later than today. Use base salary `10000.00`, Transport `1000.00`, Housing `500.00`, and Loan repayment `100.00`.
+3. Open the new employee's **Payslip**, select the hire month and calculate. With default payroll rules, gross is `11500.00`, tax `800.00`, insurance `500.00`, other deductions `100.00`, and net `10100.00`. Payslips are calculated on demand and are not saved as historical records.
+4. **Edit** the new employee's salary or components, save, and recalculate to see the current values. A pre-hire payroll month or an Inactive employee produces an eligibility error.
+5. Check **Previous/Next** pagination. The UI uses 20 employees per page, so both buttons are initially disabled with only three samples; create enough fictional employees to enable Next. Search resets navigation to the first page.
+6. **Delete** only your synthetic employee and confirm. The list refreshes; deleted records disappear from normal queries and their email remains reserved.
+7. **Sign out**, then sign in as **Alice**. Her own payslip opens. Attempt `/employees` or another employee's payslip URL: the client restricts navigation. With Alice's bearer token, direct requests to `GET /employees` or another employee's payslip also return **403**, enforced by the backend. Missing/expired tokens return **401**.
+8. **Sign out** and confirm protected routes require login again.
+
+### 8. Run Automated Tests
+
+From the repository root:
+
+```powershell
+dotnet test BackEnd/Unit.Tests/Unit.Tests.csproj
+dotnet run --project BackEnd/Application.Tests
+```
+
+The second command runs the executable integration regression suite, including isolated SQLite databases and temporary local HTTP servers. These suites do not require your SQL Server demo database.
+
+From `FrontEnd/EmployeeManagement`:
+
+```powershell
+npm test -- --watch=false
+npm run build
+```
+
+Optional backend build: `dotnet build BackEnd/EmployeeManagement.sln`. The frontend tests use Vitest/jsdom; no browser-driver installation is required.
+
+### 9. Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| SQL connection/login failure | Start SQL Server; check the instance name, authentication mode and database-creation permissions. LocalDB and Express may use different server names. |
+| Missing tables, seed errors, or error 2714 (`Users` already exists) | Check `dbcontext info` and `migrations list`. Use a dedicated database, not the Takwene database or a schema created outside this migration chain. Run migrations before API startup, with the same connection override. Never fake migration-history entries. |
+| EF tool already installed or not found | Reuse the existing `$efTools` directory; skip installation if it already contains version 10.0.7. Invoke the full tool path shown above, not a machine-specific global installation. |
+| Port in use or Angular proxy failure | Free ports 5100/4200, or choose alternatives and adjust the proxy target. The default backend launch profile uses port 5079; use the documented `--no-launch-profile --urls` command. |
+| JWT configuration error or no demo accounts | Reapply the setup block in the backend terminal. An empty signing key fails startup; seeds require Development, both seed flags and both password settings. |
+| Demo login fails after earlier experimentation | Seeds preserve existing hashes/roles and do not restore deleted or inactive samples. Use a new database name and repeat migration/startup instead of deleting existing data. |
+| Login disappears on refresh/expiry | Expected: tokens are stored only in memory. Sign in again. For 403, use the account permitted to access the resource. |
+| NuGet/npm installation fails | Check SDK/Node versions and network/proxy access. Run `npm ci` inside the frontend folder; do not regenerate the lockfile to bypass an installation error. |
+| SDK/runtime or HTTPS warning | Install the .NET 10 SDK/runtime. The local HTTP command may warn that no HTTPS redirect port is configured; use the documented HTTP URLs for this demo. |
+
+Detailed architecture and verification records remain in [docs/](docs/) and [ai-usage/](ai-usage/).
 
 ## Approved business assumptions
 
