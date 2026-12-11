@@ -27,3 +27,9 @@ Reviewer changed no files and did not rerun builds, tests, databases or browser 
 One fresh implementer, Aquinas, was assigned all three Standards findings in isolated `codex/fix/employee-payroll-review` at the pinned integration tip, using TDD and the unchanged approved specification/ADR-0003. Remediation and integrated verification are pending at this checkpoint. See the subsequent remediation record and final report for completed results; this paragraph records the actual assignment rather than claiming fixes prematurely.
 
 Initial totals: Standards 3 findings (2 documented breaches, 1 heuristic; worst: bypassable domain invariants); Spec 0 findings (no worst issue).
+
+## Coordinator rendered reproduction
+
+Before integrating remediation, the coordinator served unchanged reviewed application source on isolated API5102/frontend4202, with the existing acceptance database and seeding disabled. In a separate background Chromium tab, added one allowance row and pressed Enter on its Remove button. The row disappeared and read-only DOM inspection reported `document.activeElement.tagName === 'BODY'`; accessibility focus returned to the page. This independently reproduced Standards finding 2. No employee was saved or changed.
+
+An initial visit used 127.0.0.1 while Angular listened on IPv6 localhost and received connection refused; using the server's advertised localhost address loaded normally. This was a verification address correction, not an application defect. The runtime had reset its bindings after inactivity; reinitialization restored supported control. The successful test tab was closed and both temporary servers were deliberately stopped with Ctrl+C (exit1 denotes shutdown). The user's original port4200 edit tab was untouched. Post-fix browser verification remains pending at this checkpoint.
