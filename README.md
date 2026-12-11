@@ -5,7 +5,7 @@ The employee list, creation, current detail, read-only catalogs, atomic editing,
 
 ## Getting Started
 
-The commands below use **PowerShell**. Run backend commands from the repository root and keep that terminal open: its environment settings are needed for migrations and API restarts. Use a second terminal for Angular.
+The commands below use **PowerShell**. Run backend commands from the repository root and use a second terminal for Angular. Development demo accounts, seeding and a temporary JWT signing key are configured automatically.
 
 ### 1. Prerequisites
 
@@ -32,17 +32,9 @@ cd EmployeeManagement
 
 ### 3. Database Setup
 
-Use a new database named `EmployeeManagementDemo` for evaluation. SQL Server must already be running. These process-local overrides replace the template connection settings and require no private configuration files or pre-existing User Secrets:
+SQL Server must be running. The default connection in `BackEnd/Web.Api/appsettings.json` uses Windows authentication against `localhost`, database `EmployeeManagementDemo`. Change that connection if your SQL instance differs, then restore dependencies and apply migrations:
 
 ```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ConnectionStrings__DefaultConnection = 'Server=localhost;Database=EmployeeManagementDemo;Integrated Security=True;TrustServerCertificate=True'
-$env:Jwt__SecretKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
-$env:Seed__Employees = 'true'
-$env:Seed__Auth = 'true'
-$env:Seed__OmarPassword = 'Admin@12345'
-$env:Seed__AlicePassword = 'Employee@12345'
-
 dotnet restore BackEnd/EmployeeManagement.sln
 
 $efTools = Join-Path ([IO.Path]::GetTempPath()) 'employee-management-ef-10.0.7'
@@ -51,7 +43,7 @@ dotnet tool install dotnet-ef --version 10.0.7 --tool-path "$efTools"
 & "$efTools/dotnet-ef" migrations list --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api
 ```
 
-For SQL Express, replace `Server=localhost` with your instance, for example `Server=localhost\SQLEXPRESS`. For SQL authentication, replace `Integrated Security=True` with `User ID=<your-login>;Password=<your-password>` in the environment value; keep actual SQL credentials outside source control. `TrustServerCertificate=True` is for this local Development setup.
+For SQL Express, replace `Server=localhost` with your instance, for example `Server=localhost\SQLEXPRESS`. For SQL authentication, supply a connection-string environment override with your login/password; keep actual SQL credentials outside source control. `TrustServerCertificate=True` is for this local Development setup. No authentication environment variables or User Secrets are required for the demo.
 
 Migrations create the database/schema and four reusable pay component types. Expect four applied migrations, ending in `EmployeeAuthentication`. On the first API startup, the enabled seeds automatically add departments and three fictional employees, then hash and provision Omar's HR credentials and Alice's Employee credentials. Maya remains inactive without credentials. Rerunning seeds preserves existing records, passwords and roles. Startup does not apply migrations; run `database update` first. No database reset is needed.
 
@@ -61,7 +53,7 @@ Both base and Development settings target the dedicated `EmployeeManagementDemo`
 & "$efTools/dotnet-ef" dbcontext info --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api
 ```
 
-In Visual Studio's Package Manager Console, apply the same environment settings **in that console**, then use the explicit projects and connection:
+Alternatively, in Visual Studio's Package Manager Console, use the explicit projects and connection:
 
 ```powershell
 Get-DbContext -Project Infrastructure -StartupProject Web.Api
@@ -72,18 +64,19 @@ An existing `Users` table alongside unrelated migration IDs means the selected d
 
 ### 4. Run the Backend
 
-In the same terminal, with the settings above still active:
+Trust the local HTTPS certificate once, then run the HTTPS launch profile:
 
 ```powershell
 dotnet restore BackEnd/EmployeeManagement.sln
-dotnet run --project BackEnd/Web.Api --no-launch-profile --urls http://localhost:5100
+dotnet dev-certs https --trust
+dotnet run --project BackEnd/Web.Api --launch-profile https
 ```
 
-- API base URL: **http://localhost:5100** (for example, `POST /auth/login` and `GET /employees`). There is no backend `/api` prefix.
-- Swagger UI: **http://localhost:5100/swagger**.
-- OpenAPI document: **http://localhost:5100/swagger/v1/swagger.json**.
+- API base URL: **https://localhost:7076** (for example, `POST /auth/login` and `GET /employees`). There is no backend `/api` prefix.
+- Swagger UI: **https://localhost:7076/swagger**.
+- OpenAPI document: **https://localhost:7076/swagger/v1/swagger.json**.
 
-The explicit URL bypasses the template launch-profile port. Keep this terminal running. Swagger is available in Development; employee, catalog and payslip endpoints require authentication.
+The HTTPS profile sets Development automatically and also listens on HTTP port 5079. In Visual Studio, select `Web.Api` as the startup project, choose the `https` profile and run. Both launch methods seed the demo accounts automatically. With no configured key, Development generates an in-memory JWT signing key per API process; restarting the API invalidates its previous tokens. Production requires an explicit key and receives neither this fallback nor the Development seed defaults.
 
 ### 5. Run the Frontend
 
@@ -95,18 +88,18 @@ npm ci
 npm start -- --host localhost --port 4200
 ```
 
-Open **http://localhost:4200/login**. The checked-in `proxy.conf.json` forwards `/api/**` to `http://localhost:5100` and removes `/api` before forwarding. No API URL change is required for these commands. If you change the backend port, update the proxy target and restart Angular.
+Open **http://localhost:4200/login**. `proxy.conf.json` forwards `/api/**` to `https://localhost:7076` and removes `/api` before forwarding. No API URL change is required for these commands. If you change the backend port, update the proxy target and restart Angular. Its `secure: false` setting permits the local Development certificate.
 
 ### 6. Demo Login Credentials
 
-**These are public, Development-only demonstration credentials**, explicitly supplied by the setup block above. Use them only with fictional evaluation data.
+**These are public, Development-only demonstration credentials**, predefined in `BackEnd/Web.Api/appsettings.Development.json`. Use them only with fictional evaluation data. Employee emails remain in `EmployeeSeed.cs`; passwords are hashed before database storage.
 
 | Account | Email | Password | Access |
 |---|---|---|---|
 | HR | [omar.hassan@example.test](mailto:omar.hassan@example.test) | `Admin@12345` | Full employee management, catalog lookup and payroll functionality |
 | Employee | [alice.morgan@example.test](mailto:alice.morgan@example.test) | `Employee@12345` | Own payslip only |
 
-Authentication seeding is opt-in and rejected outside Development. Ordinary employee creation supplies no credentials. Tokens remain in browser memory and expire after 30 minutes by default; reloading the page requires login again. Existing seeded passwords are never overwritten, so these logins require a fresh database or accounts first provisioned with these values.
+Employee and authentication seeding are enabled by default in Development; authentication seeding is rejected outside Development. Ordinary employee creation supplies no credentials. Tokens remain in browser memory and expire after 30 minutes by default; reloading the page requires login again. Existing seeded passwords are never overwritten, so these logins require a fresh database or accounts first provisioned with these values.
 
 ### 7. How to Test the Application
 
@@ -146,12 +139,12 @@ Optional backend build: `dotnet build BackEnd/EmployeeManagement.sln`. The front
 | SQL connection/login failure | Start SQL Server; check the instance name, authentication mode and database-creation permissions. LocalDB and Express may use different server names. |
 | Missing tables, seed errors, or error 2714 (`Users` already exists) | Check `dbcontext info` and `migrations list`. Use a dedicated database, not the Takwene database or a schema created outside this migration chain. Run migrations before API startup, with the same connection override. Never fake migration-history entries. |
 | EF tool already installed or not found | Reuse the existing `$efTools` directory; skip installation if it already contains version 10.0.7. Invoke the full tool path shown above, not a machine-specific global installation. |
-| Port in use or Angular proxy failure | Free ports 5100/4200, or choose alternatives and adjust the proxy target. The default backend launch profile uses port 5079; use the documented `--no-launch-profile --urls` command. |
-| JWT configuration error or no demo accounts | Reapply the setup block in the backend terminal. An empty signing key fails startup; seeds require Development, both seed flags and both password settings. |
+| Port in use or Angular proxy failure | Free ports 7076/5079/4200, or choose alternatives and adjust the proxy target. Select the https launch profile so Angular reaches port 7076. |
+| JWT configuration error or no demo accounts | Use the https launch profile (Development). Its defaults provide seed flags/passwords and a temporary signing key; check for old environment/User Secrets overrides. Production deliberately requires an explicit key. |
 | Demo login fails after earlier experimentation | Seeds preserve existing hashes/roles and do not restore deleted or inactive samples. Use a new database name and repeat migration/startup instead of deleting existing data. |
 | Login disappears on refresh/expiry | Expected: tokens are stored only in memory. Sign in again. For 403, use the account permitted to access the resource. |
 | NuGet/npm installation fails | Check SDK/Node versions and network/proxy access. Run `npm ci` inside the frontend folder; do not regenerate the lockfile to bypass an installation error. |
-| SDK/runtime or HTTPS warning | Install the .NET 10 SDK/runtime. The local HTTP command may warn that no HTTPS redirect port is configured; use the documented HTTP URLs for this demo. |
+| SDK/runtime or HTTPS warning | Install the .NET 10 SDK/runtime. Trust the Development HTTPS certificate with dotnet dev-certs https --trust and use the documented HTTPS profile. |
 
 Detailed architecture and verification records remain in [docs/](docs/) and [ai-usage/](ai-usage/).
 
@@ -184,7 +177,7 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 
 The implementation follows [AUTH-001–AUTH-007](docs/auth-requirements-analysis.md). Employee is the sole login identity. All employee, catalog, and payroll endpoints require a JWT. HR can use all of them; an Employee can read only their own payslip. Public `POST /auth/login` returns `accessToken`, UTC `expiresAt`, `employeeId`, and `role`.
 
-Apply the forward EF migration before starting the API. For a fresh Development database, enable the existing sample seed and then the authentication seed with `Seed__Employees=true` and `Seed__Auth=true`. Supply `Seed__OmarPassword`, `Seed__AlicePassword`, and `Jwt__SecretKey` through environment variables or .NET User Secrets. The signing key must be at least 32 UTF-8 bytes. `Jwt__Issuer`, `Jwt__Audience`, and `Jwt__ExpirationMinutes` are configurable; the lifetime defaults to 30 minutes. Startup rejects invalid JWT settings, and enabled auth seeding rejects missing passwords or conflicting sample state. Never commit or log secrets.
+Apply migrations, then launch the https profile. Development settings enable both seeds and provide the public demo passwords automatically. A missing signing key is generated in memory for Development only and is neither logged nor saved. Production loads no demo defaults, rejects authentication seeding and requires an explicitly configured signing key of at least 32 UTF-8 bytes. The JWT issuer, audience and lifetime remain configurable; lifetime defaults to 30 minutes. Existing seed credentials and roles are never overwritten.
 
 The seed uses the existing hasher, creates no extra employees, and preserves credentials and roles on reruns. Existing and newly created employees default to Employee with no credentials. Omar receives HR only when his credentials are first provisioned; Alice remains Employee. There is no registration or credential-management API. Angular keeps tokens only in memory: reload, expiration, or logout requires another login. Logout does not revoke a JWT held elsewhere before expiration. The backend checks current employee status and role on protected requests.
 
