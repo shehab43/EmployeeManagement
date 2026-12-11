@@ -74,3 +74,19 @@ Finish concise README/run/architecture/config/limitations and OpenAPI correctnes
 Tests added only for meaningful discovered defects; preserve regressions. Record exact assignment/prompt, actual verification commands/results (including any failures and fixes), file manifest, setup/acceptance limitations and handoff in ai-usage/implementation-ticket-6.md. Commit focused files, merge latest integration into feature and rerun affected checks; report commits/results/remaining limitations for merger. Do not mutate integration tip yourself.
 
 ~~~~
+
+## Final integration and handoff
+
+Committed six focused documentation files as fd81996, then merged latest integration c74ba67 into this feature as 2d11073. Merge affected only the coordinator acceptance record and historical resumption checkpoint. Application-tree diff against verified af9f8c1 is empty for BackEnd and frontend source/config/package files. Passing builds/tests were not repeated for documentation-only changes. git diff --cached --check passed before the documentation commit. A source comparison of every external SQL-runner .cs file against repository regressions confirmed that only the authorized database-name guard substitution differs. Own 5101 listener was absent after shutdown. Both fresh databases remain retained.
+
+Final independent Standards/Spec reviews and remediation belong to the next stage; this implementer did not self-integrate into integration. No source blocker remains for the merger.
+
+Exact final coordinator steering:
+
+```text
+Coordinatoractualfullacceptancedurablycommittedroot ai-usage/integrated-acceptance.md plusresumptioncheckpoint (newintegrationcommit justcreated, readgitlog). Alltempassetsremoved/mainAPIfrontendstoppedbeforecleanup/rootclean. LinkthisrecordinREADME/finalverification, attributecoordAPI/browser/AXE. #6own freshsetup/docs checks/finalhandoffremaining; finalStandards/Spec reviewNOTyetperformed. Merge latestintegrationbeforehandoff; doc-onlymerge doesn'trequire unnecessaryrerunsifapplicationtreeidentical.
+```
+
+```text
+Mainfullacceptance nowdurablycommittedc74ba67 andpassedallGUI/AXE,rootcleanserversstopped. Please finalize#6promptly: inspectyouralreadyexecutedchecks, don'trepeatpassingbuild/testsfordoc-onlychanges; finishdocsrecord/stagefocusedfiles/commit,merge latestc74ba67(recheckonlyaffectedthings), thenreturnverifiedhandoff. Needfinalcode-review/remediationstill. Ifanyrealblockerreportitnowandpreservework. No extra scope/research/exhaustiveverification.
+```
