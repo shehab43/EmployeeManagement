@@ -2,5 +2,7 @@
 
 public interface ITokenProvider
 {
-    string CreateAccessToken(Guid userId, string email, string role);
+    IssuedAccessToken CreateAccessToken(Guid employeeId, string email, string role);
 }
+
+public sealed record IssuedAccessToken(string Value, DateTimeOffset ExpiresAt);

@@ -30,7 +30,10 @@ namespace Infrastructure
         static IServiceCollection AddService(this IServiceCollection services)
         {
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-            services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+            services.AddScoped<IPayComponentTypeRepository, PayComponentTypeRepository>();
+            services.AddScoped<IEmployeePayComponentRepository, EmployeePayComponentRepository>();
             return services;
         }
 
@@ -38,9 +41,11 @@ namespace Infrastructure
         {
            var connectionString = configuration.GetConnectionString("DefaultConnection");
                services.AddDbContext<ApplicationDbContext>(options =>
-                        options.UseSqlServer(connectionString).
-                        LogTo(log => Debug.WriteLine(log), LogLevel.Information).
-                        EnableSensitiveDataLogging());
+                        options.UseSqlServer(connectionString));
+               // SQL constraint exceptions can contain employee values even with sensitive logging disabled.
+               services.AddLogging(logging => logging
+                   .AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None)
+                   .AddFilter("Microsoft.EntityFrameworkCore.Update", LogLevel.None));
                services.AddScoped<ITransactionManager, TransactionManager>();
                services.AddScoped<IPaginationService, PaginationService>();
                return services;
@@ -48,7 +53,14 @@ namespace Infrastructure
 
         static IServiceCollection AddAuthenticationInternal(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+            services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.SectionName))
+                .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer)
+                    && !string.IsNullOrWhiteSpace(options.Audience)
+                    && !string.IsNullOrWhiteSpace(options.SecretKey)
+                    && Encoding.UTF8.GetByteCount(options.SecretKey) >= 32
+                    && options.ExpirationMinutes > 0,
+                    "JWT issuer, audience, signing key (at least 32 bytes), and a positive expiration are required.")
+                .ValidateOnStart();
 
             var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 

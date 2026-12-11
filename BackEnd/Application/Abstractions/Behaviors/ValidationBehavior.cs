@@ -51,8 +51,9 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
             return await next();
         }
 
-        var validationError = CreateValidationError(validationFailures.ToArray());
-        return AsResultFailure(validationError);
+        var errors = validationFailures.Select(ToValidationError).ToArray();
+        return AsResultFailure(errors.Any(error => error.Type == ErrorType.Validation)
+            ? new ValidationError(errors) : errors[0]);
     }
 
     private static TResponse AsResultFailure(Error error)
@@ -75,15 +76,13 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
             $"Validation failed but response type {typeof(TResponse).FullName} is not a Result type.");
     }
 
-    private static ValidationError CreateValidationError(ValidationFailure[] validationFailures) =>
-        new(validationFailures.Select(ToValidationError).ToArray());
-
     private static Error ToValidationError(ValidationFailure failure)
     {
         var code = string.IsNullOrWhiteSpace(failure.ErrorCode)
             ? "Validation.Unknown"
             : failure.ErrorCode;
 
-        return new Error(code, failure.ErrorMessage, ErrorType.Validation, failure.PropertyName);
+        return new Error(code, failure.ErrorMessage,
+            failure.CustomState is Error error ? error.Type : ErrorType.Validation, failure.PropertyName);
     }
 }

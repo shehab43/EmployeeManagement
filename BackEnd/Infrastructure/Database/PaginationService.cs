@@ -1,11 +1,12 @@
 using System.Linq.Expressions;
 using Application.Abstractions.Pageination;
 using Domain.Entities;
+using Domain.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Database;
 
-internal sealed class PaginationService(ApplicationDbContext context) : IPaginationService
+public sealed class PaginationService(ApplicationDbContext context) : IPaginationService
 {
     public async Task<PageinatedList<T>> CreateAsync<TEntity, T>(
         Expression<Func<TEntity, T>> selector,

@@ -4,7 +4,7 @@ using Application.Abstractions.Pageination;
 using Application.Abstractions.Persistence;
 using Domain.Abstractions.Contracts;
 using Domain.Common;
-using Domain.Entities.Users;
+using Domain.Entities.Departments;
 using Domain.Entities;
 using Infrastructure;
 using Infrastructure.Database;
@@ -45,7 +45,7 @@ internal static class PersistenceTests
         await db.Repository.GetAllAsync();
         await db.Repository.GetByIdAsync(db.Id);
         await db.Repository.GetFirstOrDefaultAsync(x => x.Id == db.Id, default);
-        await db.Repository.GetByEmailAsync("original@example.com");
+        await db.Repository.GetFirstOrDefaultAsync(x => x.Name == "original@example.com", default);
         await db.Repository.GetAll().ToListAsync();
         await db.Repository.GetAll(x => x.Id == db.Id).ToListAsync();
         Check(!db.Context.ChangeTracker.Entries().Any(), "Read queries tracked entities");
@@ -62,11 +62,11 @@ internal static class PersistenceTests
         Check(!await db.Repository.DoesEntityExistAsync(db.Id, default), "Existence check includes deleted record");
         Check(!await db.Repository.AnyAsync(x => x.Id == db.Id, default), "Predicate existence includes deleted record");
         Check((await db.Repository.GetAllAsync()).Count == 0, "List includes deleted record");
-        Check(await db.Repository.GetByEmailAsync("original@example.com") is null, "Email lookup includes deleted record");
+        Check(await db.Repository.GetFirstOrDefaultAsync(x => x.Name == "original@example.com", default) is null, "Email lookup includes deleted record");
         var page = await db.Scope.ServiceProvider.GetRequiredService<IPaginationService>()
-            .CreateAsync<User, Guid>(x => x.Id, 10, 1);
+            .CreateAsync<Department, Guid>(x => x.Id, 10, 1);
         Check(page.Items.Count == 0 && page.PageCount == 0, "Pagination includes deleted record");
-        var stored = await db.Context.Users.IgnoreQueryFilters().SingleAsync();
+        var stored = await db.Context.Departments.IgnoreQueryFilters().SingleAsync();
         Check(stored.IsDeleted && stored.DeletedAt is not null && stored.DeletedBy == db.Actor, "Deletion audit missing");
     }
 
@@ -74,14 +74,14 @@ internal static class PersistenceTests
     {
         await using var db = await Fixture.Create();
         // A detached partial entity must not overwrite the persisted business fields.
-        db.Repository.Delete(new User { Id = db.Id });
+        db.Repository.Delete(new Department { Id = db.Id });
         await db.Manager.SaveChangesAsync();
         db.Context.ChangeTracker.Clear();
-        var stored = await db.Context.Users.IgnoreQueryFilters().SingleAsync();
+        var stored = await db.Context.Departments.IgnoreQueryFilters().SingleAsync();
         Check(stored.IsDeleted, "Partial entity was not deleted");
-        Check(stored.Email == "original@example.com" && stored.PasswordHash == "original-hash", "Soft deletion overwrote unrelated columns");
+        Check(stored.Name == "original@example.com" && stored.CreatedById == db.Actor.ToString(), "Soft deletion overwrote unrelated columns");
         Check(!db.Probe.SawDeletedState, "Physical DELETE was sent to persistence");
-        Check(db.Probe.ModifiedProperties.SetEquals([nameof(User.IsDeleted), nameof(User.DeletedAt), nameof(User.DeletedBy)]), "Deletion marked unrelated columns modified");
+        Check(db.Probe.ModifiedProperties.SetEquals([nameof(Department.IsDeleted), nameof(Department.DeletedAt), nameof(Department.DeletedBy)]), "Deletion marked unrelated columns modified");
     }
 
     private static async Task AnonymousAudit()
@@ -89,12 +89,12 @@ internal static class PersistenceTests
         await using var db = await Fixture.Create();
         db.Accessor.HttpContext = null;
         var user = (await db.Repository.GetByIdAsync(db.Id))!;
-        user.Email = "changed@example.com";
-        db.Repository.UpdateInclude(user, nameof(User.Email));
+        user.Name = "changed@example.com";
+        db.Repository.UpdateInclude(user, nameof(Department.Name));
         await db.Manager.SaveChangesAsync();
         db.Context.ChangeTracker.Clear();
         var stored = (await db.Repository.GetByIdAsync(db.Id))!;
-        Check(stored.Email == "changed@example.com", "Update was not persisted");
+        Check(stored.Name == "changed@example.com", "Update was not persisted");
         Check(stored.UpdatedOn is not null, "Anonymous update timestamp missing");
     }
 
@@ -138,13 +138,13 @@ internal static class PersistenceTests
         {
             var user = (await db.Repository.GetByIdForUpdateAsync(db.Id))!;
             Check(db.Context.Entry(user).State == EntityState.Unchanged, "Write lookup did not track entity");
-            user.Email = "tracked@example.com";
+            user.Name = "tracked@example.com";
             return Result.Success();
         }, default);
         Check(db.Probe.Saves == 1, "Command did not save exactly once");
         db.Context.ChangeTracker.Clear();
         var stored = (await db.Repository.GetByIdAsync(db.Id))!;
-        Check(stored.Email == "tracked@example.com", "Tracked update was lost");
+        Check(stored.Name == "tracked@example.com", "Tracked update was lost");
         Check(stored.UpdatedOn is not null && stored.UpdatedById == db.Actor.ToString(), "Update audit incorrect");
         Check(stored.CreatedById == db.Actor.ToString(), "Creation audit incorrect");
     }
@@ -153,24 +153,24 @@ internal static class PersistenceTests
     {
         await using var db = await Fixture.Create();
         var tracked = (await db.Repository.GetByIdForUpdateAsync(db.Id))!;
-        db.Repository.UpdateInclude(new User { Id = db.Id, Email = "partial@example.com" }, nameof(User.Email));
-        Check(tracked.Email == "partial@example.com" && db.Context.ChangeTracker.Entries<User>().Count() == 1, "Partial update did not reuse tracked entity");
+        db.Repository.UpdateInclude(new Department { Id = db.Id, Name = "partial@example.com" }, nameof(Department.Name));
+        Check(tracked.Name == "partial@example.com" && db.Context.ChangeTracker.Entries<Department>().Count() == 1, "Partial update did not reuse tracked entity");
         await db.Manager.SaveChangesAsync();
         db.Context.ChangeTracker.Clear();
         var stored = (await db.Repository.GetByIdAsync(db.Id))!;
-        Check(stored.Email == "partial@example.com" && stored.PasswordHash == "original-hash", "Partial update overwrote unrelated fields");
+        Check(stored.Name == "partial@example.com" && stored.CreatedById == db.Actor.ToString(), "Partial update overwrote unrelated fields");
     }
 
     private static async Task TrackedDelete()
     {
         await using var db = await Fixture.Create();
         var tracked = (await db.Repository.GetByIdForUpdateAsync(db.Id))!;
-        tracked.Email = "must-not-persist@example.com";
-        db.Repository.Delete(new User { Id = db.Id });
+        tracked.Name = "must-not-persist@example.com";
+        db.Repository.Delete(new Department { Id = db.Id });
         await db.Manager.SaveChangesAsync();
         db.Context.ChangeTracker.Clear();
-        var stored = await db.Context.Users.IgnoreQueryFilters().SingleAsync();
-        Check(stored.IsDeleted && stored.Email == "original@example.com", "Delete saved unrelated edits");
+        var stored = await db.Context.Departments.IgnoreQueryFilters().SingleAsync();
+        Check(stored.IsDeleted && stored.Name == "original@example.com", "Delete saved unrelated edits");
         Check(await db.Repository.GetByIdForUpdateAsync(db.Id) is null, "Write lookup exposes soft-deleted record");
     }
 
@@ -178,10 +178,10 @@ internal static class PersistenceTests
     {
         await using var db = await Fixture.Create();
         db.Accessor.HttpContext = null;
-        db.Repository.Delete(new User { Id = db.Id });
+        db.Repository.Delete(new Department { Id = db.Id });
         await db.Manager.SaveChangesAsync();
         db.Context.ChangeTracker.Clear();
-        var stored = await db.Context.Users.IgnoreQueryFilters().SingleAsync();
+        var stored = await db.Context.Departments.IgnoreQueryFilters().SingleAsync();
         Check(stored.IsDeleted && stored.DeletedAt is not null && stored.DeletedBy is null, "Anonymous deletion audit incorrect");
     }
 
@@ -215,10 +215,10 @@ internal static class PersistenceTests
     private static async Task SyncDelete()
     {
         await using var db = await Fixture.Create();
-        db.Repository.Delete(new User { Id = db.Id });
+        db.Repository.Delete(new Department { Id = db.Id });
         db.Context.SaveChanges();
         db.Context.ChangeTracker.Clear();
-        Check(await db.Context.Users.CountAsync() == 0 && await db.Context.Users.IgnoreQueryFilters().CountAsync() == 1,
+        Check(await db.Context.Departments.CountAsync() == 0 && await db.Context.Departments.IgnoreQueryFilters().CountAsync() == 1,
             "Synchronous persistence bypassed soft deletion");
     }
 
@@ -249,7 +249,7 @@ internal static class PersistenceTests
         public TestHttpContextAccessor Accessor { get; } = new();
         public Probe Probe { get; } = new();
         public ApplicationDbContext Context => Scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        public IUserRepository Repository => Scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        public IDepartmentRepository Repository => Scope.ServiceProvider.GetRequiredService<IDepartmentRepository>();
         public ITransactionManager Manager => Scope.ServiceProvider.GetRequiredService<ITransactionManager>();
 
         public static async Task<Fixture> Create()
@@ -269,7 +269,7 @@ internal static class PersistenceTests
             fixture._provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             fixture.Scope = fixture._provider.CreateAsyncScope();
             await fixture.Context.Database.EnsureCreatedAsync();
-            await fixture.Repository.AddAsync(new User { Id = fixture.Id, Email = "original@example.com", PasswordHash = "original-hash" });
+            await fixture.Repository.AddAsync(new Department { Id = fixture.Id, Name = "original@example.com" });
             await fixture.Manager.SaveChangesAsync();
             fixture.Context.ChangeTracker.Clear();
             fixture.Probe.ModifiedProperties.Clear();
