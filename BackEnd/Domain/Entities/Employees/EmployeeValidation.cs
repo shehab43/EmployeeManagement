@@ -8,30 +8,35 @@ public static class EmployeeValidation
     public const decimal MaximumMoney = 9999999999999999.99m;
     public static bool IsMoney(decimal value) => value >= 0m && value <= MaximumMoney
         && decimal.Round(value, 2) == value;
-
-    public static Error[] Validate(EmployeeInput input, DateOnly today)
+    public static bool IsEmail(string? value)
     {
+        var email = value?.Trim();
+        return !string.IsNullOrEmpty(email) && MailAddress.TryCreate(email, out var address)
+            && address.Address == email && email.Contains('@');
+    }
+
+    public static Error[] Validate(EmployeeInput? input, DateOnly today)
+    {
+        if (input is null) return [EmployeeErrors.InputRequired];
         List<Error> errors = [];
-        void Add(string field, string code, string message) => errors.Add(new(code, message, ErrorType.Validation, field));
+        void Add(Error error, string? field = null) => errors.Add(field is null ? error : EmployeeErrors.At(error, field));
         void Text(string? value, string field, int limit)
         {
             if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > limit)
-                Add(field, "Employee.InvalidText", $"Enter {field} with 1 to {limit} characters.");
+                Add(EmployeeErrors.InvalidText(field, limit));
         }
         Text(input.FullName, "fullName", 100);
         Text(input.Email, "email", 256);
         Text(input.JobTitle, "jobTitle", 100);
-        if (input.DepartmentId == Guid.Empty) Add("departmentId", "Employee.DepartmentRequired", "Select a department.");
+        if (input.DepartmentId == Guid.Empty) Add(EmployeeErrors.DepartmentRequired);
         var email = input.Email?.Trim();
-        if (!string.IsNullOrEmpty(email) && (!MailAddress.TryCreate(email, out var address)
-            || address.Address != email || !email.Contains('@')))
-            Add("email", "Employee.EmailInvalid", "Enter a valid email address.");
+        if (!string.IsNullOrEmpty(email) && !IsEmail(email)) Add(EmployeeErrors.EmailInvalid);
         if (input.HireDate == default || input.HireDate > today)
-            Add("hireDate", "Employee.HireDateInvalid", "Hire date is required and cannot be in the future (UTC).");
+            Add(EmployeeErrors.HireDateInvalid);
         if (!IsMoney(input.BaseMonthlySalary) || input.BaseMonthlySalary == 0m)
-            Add("baseMonthlySalary", "Employee.SalaryInvalid", "Enter a positive salary within decimal(18,2), with at most two decimal places.");
-        if (!Enum.IsDefined(input.Status)) Add("status", "Employee.StatusInvalid", "Select Active or Inactive.");
-        if (input.PayComponents is null) Add("payComponents", "Employee.ItemsRequired", "Pay components are required; use an empty array for none.");
+            Add(EmployeeErrors.SalaryInvalid);
+        if (!Enum.IsDefined(input.Status)) Add(EmployeeErrors.StatusInvalid);
+        if (input.PayComponents is null) Add(EmployeeErrors.ItemsRequired);
         void Items(IReadOnlyList<EmployeePayComponentInput>? items, string field)
         {
             if (items is null) return;
@@ -39,10 +44,10 @@ public static class EmployeeValidation
             for (var i = 0; i < items.Count; i++)
             {
                 var item = items[i];
-                if (item is null) { Add($"{field}[{i}]", "Employee.ItemRequired", "An item is required."); continue; }
-                if (item.PayComponentTypeId == Guid.Empty) Add($"{field}[{i}].payComponentTypeId", "Employee.TypeRequired", "Select a type.");
-                else if (!seen.Add(item.PayComponentTypeId)) Add($"{field}[{i}].payComponentTypeId", "Employee.ItemDuplicate", "Each type may appear only once per employee.");
-                if (!IsMoney(item.Amount)) Add($"{field}[{i}].amount", "Employee.AmountInvalid", "Enter a non-negative amount within decimal(18,2), with at most two decimal places.");
+                if (item is null) { Add(EmployeeErrors.ItemRequired, $"{field}[{i}]"); continue; }
+                if (item.PayComponentTypeId == Guid.Empty) Add(EmployeeErrors.TypeRequired, $"{field}[{i}].payComponentTypeId");
+                else if (!seen.Add(item.PayComponentTypeId)) Add(EmployeeErrors.DuplicateType, $"{field}[{i}].payComponentTypeId");
+                if (!IsMoney(item.Amount)) Add(EmployeeErrors.AmountInvalid, $"{field}[{i}].amount");
             }
         }
         Items(input.PayComponents, "payComponents");

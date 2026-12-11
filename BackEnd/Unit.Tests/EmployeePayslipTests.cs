@@ -16,12 +16,10 @@ public class EmployeePayslipTests
         Assert.Equal(cts.Token, employees.ReadToken);
     }
 
-    private sealed class CancellableEmployees : CreateEmployeeUseCaseTests.MemoryRepository<Employee>, Domain.Abstractions.Contracts.IEmployeeRepository
+    private sealed class CancellableEmployees : CreateEmployeeUseCaseTests.MemoryEmployees
     {
         public CancellationToken ReadToken { get; private set; }
-        public Task<Employee?> GetWithItemsForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
-            GetByIdForUpdateAsync(id, cancellationToken);
-        public Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default)
+        public override Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default)
         {
             ReadToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();

@@ -28,25 +28,25 @@ public sealed record EmployeeWriteRequest(string? FullName, string? Email, strin
     public Result<EmployeeInput> ToInput()
     {
         List<Error> errors = [];
-        void Invalid(string path, string message) => errors.Add(new("Employee.InputInvalid", message, ErrorType.Validation, path));
+        void Invalid(string path, Error error) => errors.Add(EmployeeErrors.At(error, path));
         decimal Money(string? text, string path)
         {
             if (text is null || !MoneyPattern.IsMatch(text) || !decimal.TryParse(text,
                 NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
             {
-                Invalid(path, "Enter an invariant decimal string with at most two decimal places.");
+                Invalid(path, EmployeeErrors.MoneyInputInvalid);
                 return 0m;
             }
             return value;
         }
         var salary = Money(BaseMonthlySalary, "baseMonthlySalary");
         if (!DateOnly.TryParseExact(HireDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var hireDate))
-            Invalid("hireDate", "Enter a date in yyyy-MM-dd format.");
+            Invalid("hireDate", EmployeeErrors.HireDateInputInvalid);
         var status = Status switch { "Active" => EmployeeStatus.Active, "Inactive" => EmployeeStatus.Inactive, _ => (EmployeeStatus)(-1) };
-        if (!Enum.IsDefined(status)) Invalid("status", "Select Active or Inactive.");
+        if (!Enum.IsDefined(status)) Invalid("status", EmployeeErrors.StatusInputInvalid);
         EmployeePayComponentInput[]? Items(EmployeePayComponentRequest?[]? items, string field) => items?.Select((item, index) =>
         {
-            if (item?.PayComponentTypeId is null) Invalid($"{field}[{index}].payComponentTypeId", "Select a type.");
+            if (item?.PayComponentTypeId is null) Invalid($"{field}[{index}].payComponentTypeId", EmployeeErrors.TypeInputRequired);
             return new EmployeePayComponentInput(item?.PayComponentTypeId ?? Guid.Empty, Money(item?.Amount, $"{field}[{index}].amount"));
         }).ToArray();
         var payComponents = Items(PayComponents, "payComponents");

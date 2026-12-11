@@ -175,6 +175,14 @@ internal static class EmployeeUpdateTests
         Check((int)missing.StatusCode == 404);
         using var missingProblem = JsonDocument.Parse(await missing.Content.ReadAsStringAsync());
         Check(missingProblem.RootElement.GetProperty("code").GetString() == "Employee.NotFound");
+        using var missingWithUnavailableCatalog = await fixture.Client.PutAsJsonAsync("/employees/" + Guid.Empty,
+            input with { DepartmentId = Guid.NewGuid(), PayComponents = [new(Guid.NewGuid(), "1.00")] });
+        Check((int)missingWithUnavailableCatalog.StatusCode == 404, "Catalog validation replaced missing-target404");
+        using var invalidBeforeLookup = await fixture.Client.PutAsJsonAsync("/employees/" + Guid.Empty,
+            input with { BaseMonthlySalary = "0.00" });
+        Check((int)invalidBeforeLookup.StatusCode == 400, "Missing-target lookup replaced basic input400");
+        using var invalidProblem = JsonDocument.Parse(await invalidBeforeLookup.Content.ReadAsStringAsync());
+        Check(invalidProblem.RootElement.GetProperty("errors").GetProperty("baseMonthlySalary")[0].GetProperty("code").GetString() == "Employee.SalaryInvalid");
         using var detail = JsonDocument.Parse(saved);
         await fixture.DeleteFixture(detail.RootElement.GetProperty("id").GetGuid());
         using var deleted = await fixture.Client.PutAsJsonAsync(location, input);

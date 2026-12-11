@@ -1,4 +1,4 @@
-namespace Application.Abstractions.Pageination
+namespace Domain.Common
 {
     public class PageinatedList<T>(IList<T> items, int pageNumber,int pageSize , int count)
     {

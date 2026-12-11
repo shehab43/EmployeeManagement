@@ -57,9 +57,13 @@ internal static class EmployeeCreateTests
             context.Employees.AddRange(first, second);
             await context.SaveChangesAsync();
             context.ChangeTracker.Clear();
-            var repository = new Infrastructure.Repositorys.EmployeeRepository(context);
+            var repository = new Infrastructure.Repositorys.EmployeeRepository(context, new PaginationService(context));
             var read = await repository.GetWithItemsAsync(first.Id);
             Check(read?.BaseMonthlySalary == 9999999999999999.99m && read.PayComponents.Single().Amount == 0m);
+            Check(await repository.ExistsByEmailAsync(" COMPONENT-ACCEPTANCE-ONE@example.test "), "Entity email lookup lost trimming/case-insensitivity");
+            Check(!await repository.ExistsByEmailAsync("component-acceptance-one@example.test", first.Id), "Entity email lookup did not exclude self");
+            var page = await repository.GetPageAsync(1, 10, "  sql CREATION  ");
+            Check(page.Items.Count == 2 && page.Items.All(item => item.DepartmentId == department.Id), "Entity employee paging lost filtering/projection");
             Check(!context.ChangeTracker.Entries().Any(), "Current detail read tracks entities");
             var duplicate = New("component-acceptance-duplicate@example.test");
             context.Employees.Add(duplicate);
@@ -76,6 +80,7 @@ internal static class EmployeeCreateTests
             context.Employees.Remove(deleted);
             await context.SaveChangesAsync(); context.ChangeTracker.Clear();
             Check(await repository.GetWithItemsAsync(first.Id) is null);
+            Check(!await repository.ExistsByEmailAsync("component-acceptance-one@example.test"), "Entity email precheck bypassed soft-delete filters");
             var emailReuse = New(" COMPONENT-ACCEPTANCE-ONE@example.test ");
             context.Employees.Add(emailReuse);
             try { await context.SaveChangesAsync(); throw new InvalidOperationException("Deleted email reused"); }

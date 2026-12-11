@@ -6,7 +6,7 @@ using MediatR;
 namespace Application.UseCases.Employees.Commands.DeleteEmployee;
 
 public sealed class DeleteEmployeeCommandHandler(IEmployeeRepository employees,
-    IGenericRepository<EmployeePayComponent> components) : IRequestHandler<DeleteEmployeeCommand, Result>
+    IEmployeePayComponentRepository components) : IRequestHandler<DeleteEmployeeCommand, Result>
 {
     public async Task<Result> Handle(DeleteEmployeeCommand request, CancellationToken cancellationToken)
     {

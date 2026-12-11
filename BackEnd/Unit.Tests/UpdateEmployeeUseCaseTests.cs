@@ -14,7 +14,7 @@ public class UpdateEmployeeUseCaseTests
     public async Task Update_accepts_own_email_and_reloads_new_department_status_and_mixed_items()
     {
         var fixture = new Fixture();
-        var result = await fixture.Handler.Handle(new(fixture.Employee.Id, fixture.Update), default);
+        var result = await fixture.Send(fixture.Update);
         Assert.True(result.IsSuccess);
         Assert.Equal("Finance", result.Value.DepartmentName);
         Assert.Equal("Inactive", result.Value.Status);
@@ -50,7 +50,7 @@ public class UpdateEmployeeUseCaseTests
             "baseMonthlySalary" => fixture.Update with { BaseMonthlySalary = 10000000000000000m },
             _ => fixture.Update with { PayComponents = null }
         };
-        var result = await fixture.Handler.Handle(new(fixture.Employee.Id, input), default);
+        var result = await fixture.Send(input);
         Assert.True(result.IsFailure);
         if (field == "email") Assert.Equal("Employee.EmailNotUnique", result.Error.Code);
         else Assert.Contains(Assert.IsType<ValidationError>(result.Error).Errors, error => error.PropertyName == field);
@@ -69,7 +69,7 @@ public class UpdateEmployeeUseCaseTests
     {
         var fixture = new Fixture();
         fixture.Employee.IsDeleted = deleted;
-        var result = await fixture.Handler.Handle(new(deleted ? fixture.Employee.Id : Guid.NewGuid(), fixture.Update), default);
+        var result = await fixture.Send(fixture.Update, deleted ? fixture.Employee.Id : Guid.NewGuid());
         Assert.Equal("Employee.NotFound", result.Error.Code);
     }
 
@@ -78,10 +78,10 @@ public class UpdateEmployeeUseCaseTests
     {
         var fixture = new Fixture();
         fixture.Types.Rows[0].IsDeleted = true;
-        Assert.True((await fixture.Handler.Handle(new(fixture.Employee.Id, fixture.Update), default)).IsFailure);
+        Assert.True((await fixture.Send(fixture.Update)).IsFailure);
         fixture.Types.Rows[0].IsDeleted = false;
         fixture.Departments.Rows[1].IsDeleted = true;
-        Assert.True((await fixture.Handler.Handle(new(fixture.Employee.Id, fixture.Update), default)).IsFailure);
+        Assert.True((await fixture.Send(fixture.Update)).IsFailure);
         Assert.Equal(100m, Assert.Single(fixture.Employee.PayComponents).Amount);
         Assert.Equal(EmployeeCreationTests.Valid.DepartmentId, fixture.Employee.DepartmentId);
     }
@@ -90,7 +90,7 @@ public class UpdateEmployeeUseCaseTests
     public async Task Validator_keeps_shared_money_date_status_and_item_field_rules()
     {
         var fixture = new Fixture();
-        var validator = new UpdateEmployeeCommandValidator(new FixedTime());
+        var validator = new UpdateEmployeeCommandValidator(new FixedTime(), fixture.Employees, fixture.Departments, fixture.Types);
         Assert.True((await validator.ValidateAsync(new UpdateEmployeeCommand(fixture.Employee.Id, fixture.Update))).IsValid);
         var invalid = await validator.ValidateAsync(new UpdateEmployeeCommand(fixture.Employee.Id, fixture.Update with {
             HireDate = EmployeeCreationTests.Today.AddDays(1), Status = (EmployeeStatus)5, PayComponents = [new(fixture.Housing, -.01m)] }));
@@ -103,12 +103,19 @@ public class UpdateEmployeeUseCaseTests
     {
         public readonly Guid Housing = Guid.NewGuid();
         public readonly MemoryEmployees Employees = new();
-        public readonly MemoryRepository<Department> Departments = new();
-        public readonly MemoryRepository<PayComponentType> Types = new();
-        public readonly MemoryRepository<EmployeePayComponent> Components = new();
+        public readonly MemoryDepartments Departments = new();
+        public readonly MemoryTypes Types = new();
+        public readonly MemoryComponents Components = new();
         public Employee Employee { get; }
         public EmployeeInput Update { get; }
         public UpdateEmployeeCommandHandler Handler { get; }
+        public Task<Result<EmployeeDetail>> Send(EmployeeInput input, Guid? id = null)
+        {
+            var request = new UpdateEmployeeCommand(id ?? Employee.Id, input);
+            return new Application.Abstractions.Behaviors.ValidationBehavior<UpdateEmployeeCommand, Result<EmployeeDetail>>(
+                [new UpdateEmployeeCommandValidator(new FixedTime(), Employees, Departments, Types)])
+                .Handle(request, () => Handler.Handle(request, default), default);
+        }
 
         public Fixture()
         {

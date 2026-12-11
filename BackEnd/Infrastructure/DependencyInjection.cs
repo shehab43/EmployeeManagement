@@ -32,6 +32,9 @@ namespace Infrastructure
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+            services.AddScoped<IPayComponentTypeRepository, PayComponentTypeRepository>();
+            services.AddScoped<IEmployeePayComponentRepository, EmployeePayComponentRepository>();
             return services;
         }
 

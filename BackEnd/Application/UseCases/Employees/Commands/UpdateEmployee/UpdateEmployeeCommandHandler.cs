@@ -1,13 +1,12 @@
 using Domain.Abstractions.Contracts;
 using Domain.Common;
-using Domain.Entities.Departments;
 using Domain.Entities.Employees;
 using MediatR;
 
 namespace Application.UseCases.Employees.Commands.UpdateEmployee;
 
-public sealed class UpdateEmployeeCommandHandler(IEmployeeRepository employees, IGenericRepository<Department> departments,
-    IGenericRepository<PayComponentType> componentTypes, IGenericRepository<EmployeePayComponent> components, TimeProvider timeProvider)
+public sealed class UpdateEmployeeCommandHandler(IEmployeeRepository employees, IDepartmentRepository departments,
+    IPayComponentTypeRepository componentTypes, IEmployeePayComponentRepository components, TimeProvider timeProvider)
     : IRequestHandler<UpdateEmployeeCommand, Result<EmployeeDetail>>
 {
     public async Task<Result<EmployeeDetail>> Handle(UpdateEmployeeCommand request, CancellationToken cancellationToken)
@@ -15,11 +14,6 @@ public sealed class UpdateEmployeeCommandHandler(IEmployeeRepository employees, 
         var employee = await employees.GetWithItemsForUpdateAsync(request.Id, cancellationToken);
         if (employee is null) return Result.Failure<EmployeeDetail>(EmployeeErrors.NotFound);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var errors = EmployeeValidation.Validate(request.Input, today);
-        if (errors.Length > 0) return Result.Failure<EmployeeDetail>(new ValidationError(errors));
-        var email = request.Input.Email!.Trim();
-        if (await employees.AnyAsync(existing => existing.Id != request.Id && existing.Email.ToUpper() == email.ToUpper(), cancellationToken))
-            return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailNotUnique);
         var references = await EmployeeCatalogReferences.ResolveAsync(request.Input, departments, componentTypes, cancellationToken);
         if (references.IsFailure) return Result.Failure<EmployeeDetail>(references.Error);
         var typeIds = request.Input.PayComponents!.Select(item => item.PayComponentTypeId).ToArray();

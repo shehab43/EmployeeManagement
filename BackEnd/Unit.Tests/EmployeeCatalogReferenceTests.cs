@@ -17,14 +17,14 @@ public class EmployeeCatalogReferenceTests
     [InlineData(true, true)]
     public async Task Create_and_update_preserve_exact_catalog_errors_and_leave_employee_items_unchanged(bool update, bool missingDepartment)
     {
-        var departments = new MemoryRepository<Department>();
+        var departments = new MemoryDepartments();
         departments.Rows.Add(new() { Id = EmployeeCreationTests.Valid.DepartmentId, Name = "Engineering" });
-        var types = new MemoryRepository<PayComponentType>();
+        var types = new MemoryTypes();
         var housing = new PayComponentType(Guid.NewGuid(), "Housing", PayComponentKind.Allowance);
         var deleted = new PayComponentType(Guid.NewGuid(), "Loan repayment", PayComponentKind.Deduction) { IsDeleted = true };
         types.Rows.AddRange([housing, deleted]);
         var employees = new MemoryEmployees();
-        var components = new MemoryRepository<EmployeePayComponent>();
+        var components = new MemoryComponents();
         var original = EmployeeCreationTests.Valid with { PayComponents = [new(housing.Id, 100m)] };
         var employee = Employee.Create(original, EmployeeCreationTests.Today).Value;
         var retained = Assert.Single(employee.PayComponents);
@@ -33,9 +33,13 @@ public class EmployeeCatalogReferenceTests
             DepartmentId = missingDepartment ? Guid.NewGuid() : original.DepartmentId,
             PayComponents = [new(housing.Id, 0m), new(Guid.NewGuid(), 1m), new(deleted.Id, 2m)] };
 
+        var request = new UpdateEmployeeCommand(employee.Id, input);
+        var handler = new UpdateEmployeeCommandHandler(employees, departments, types, components, new FixedTime());
         var result = update
-            ? await new UpdateEmployeeCommandHandler(employees, departments, types, components, new FixedTime()).Handle(new(employee.Id, input), default)
-            : await new CreateEmployeeCommandHandler(employees, departments, types, new FixedTime()).Handle(new(input), default);
+            ? await new Application.Abstractions.Behaviors.ValidationBehavior<UpdateEmployeeCommand, Result<Application.UseCases.Employees.EmployeeDetail>>(
+                [new UpdateEmployeeCommandValidator(new FixedTime(), employees, departments, types)])
+                .Handle(request, () => handler.Handle(request, default), default)
+            : await SendCreate(new(input), employees, departments, types);
 
         var errors = Assert.IsType<ValidationError>(result.Error).Errors;
         if (missingDepartment)

@@ -13,7 +13,7 @@ public class DeleteEmployeeUseCaseTests
     public async Task Deleting_employee_removes_current_items_and_repeated_delete_is_not_found(bool withItems)
     {
         var employees = new MemoryEmployees();
-        var components = new MemoryRepository<EmployeePayComponent>();
+        var components = new MemoryComponents();
         var employee = Employee.Create(EmployeeCreationTests.Valid with
         { PayComponents = withItems ? [new(Guid.NewGuid(), 0m), new(Guid.NewGuid(), 50m)] : [] }, EmployeeCreationTests.Today).Value;
         var other = Employee.Create(EmployeeCreationTests.Valid with { Email = "other@example.test" }, EmployeeCreationTests.Today).Value;

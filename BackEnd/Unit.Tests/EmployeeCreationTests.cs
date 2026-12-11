@@ -9,6 +9,21 @@ public class EmployeeCreationTests
     internal static EmployeeInput Valid => new("  Alex Morgan  ", " alex@example.test ", " Engineer ",
         Guid.Parse("20000000-0000-0000-0000-000000000001"), Today, 10000m, EmployeeStatus.Active, []);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Domain_entry_points_reject_missing_input_without_mutating_an_employee(bool update)
+    {
+        var employee = Employee.Create(Valid, Today).Value;
+        Domain.Common.Result result = update ? employee.Update(null!, Today) : Employee.Create(null!, Today);
+        Assert.True(result.IsFailure);
+        var error = Assert.Single(Assert.IsType<Domain.Common.ValidationError>(result.Error).Errors);
+        Assert.Equal("Employee.InputInvalid", error.Code);
+        Assert.Equal("input", error.PropertyName);
+        Assert.Equal("Alex Morgan", employee.FullName);
+        Assert.Equal(10000m, employee.BaseMonthlySalary);
+    }
+
     [Fact]
     public void Public_salary_write_cannot_bypass_validation()
     {
