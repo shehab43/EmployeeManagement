@@ -31,6 +31,20 @@ describe('Employee creation', () => {
     return { fixture, http, element, set, fill, save };
   }
 
+  it('returns focus to Add allowance after removing its only row', async () => {
+    const { fixture, element } = await setup();
+    const add = element.querySelector<HTMLButtonElement>('[data-testid="add-Allowance"]')!;
+    add.click();
+    await fixture.whenStable();
+    const remove = element.querySelector<HTMLButtonElement>('[aria-label="Remove allowance 1"]')!;
+    remove.focus();
+    expect(document.activeElement).toBe(remove);
+    remove.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[aria-label="Remove allowance 1"]')).toBeNull();
+    expect(document.activeElement).toBe(add);
+  });
+
   it('recovers from a catalog failure without exposing server diagnostics', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const fixture = TestBed.createComponent(EmployeeCreate); await fixture.whenStable();

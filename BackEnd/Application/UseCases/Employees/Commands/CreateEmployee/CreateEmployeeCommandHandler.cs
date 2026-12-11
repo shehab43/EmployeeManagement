@@ -17,18 +17,9 @@ public sealed class CreateEmployeeCommandHandler(IEmployeeRepository employees, 
         var employee = result.Value;
         if (await employees.AnyAsync(existing => existing.Email.ToUpper() == employee.Email.ToUpper(), cancellationToken))
             return Result.Failure<EmployeeDetail>(EmployeeErrors.EmailNotUnique);
-        var department = await departments.GetByIdAsync(employee.DepartmentId, cancellationToken);
-        if (department is null) return Result.Failure<EmployeeDetail>(new ValidationError([
-            new("Employee.DepartmentUnavailable", "Select an available department.", ErrorType.Validation, "departmentId")]));
-        var typeIds = employee.PayComponents.Select(item => item.PayComponentTypeId).ToArray();
-        var types = await componentTypes.GetAllAsync(type => typeIds.Contains(type.Id), cancellationToken);
-        List<Error> errors = [];
-        for (var i = 0; i < request.Input.PayComponents!.Count; i++)
-            if (!types.Any(type => type.Id == request.Input.PayComponents[i].PayComponentTypeId && !PayComponentType.IsCalculated(type.Name)))
-                errors.Add(new("Employee.TypeUnavailable", "Select an available fixed pay component type.",
-                    ErrorType.Validation, $"payComponents[{i}].payComponentTypeId"));
-        if (errors.Count > 0) return Result.Failure<EmployeeDetail>(new ValidationError(errors.ToArray()));
+        var references = await EmployeeCatalogReferences.ResolveAsync(request.Input, departments, componentTypes, cancellationToken);
+        if (references.IsFailure) return Result.Failure<EmployeeDetail>(references.Error);
         await employees.AddAsync(employee, cancellationToken);
-        return EmployeeDetail.From(employee, department, types);
+        return EmployeeDetail.From(employee, references.Value.Department, references.Value.Types);
     }
 }

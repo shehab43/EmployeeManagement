@@ -35,8 +35,8 @@ public class EmployeePayslipTests
     public async Task First_or_last_hire_day_and_future_period_use_full_current_salary(int day)
     {
         var employees = new CreateEmployeeUseCaseTests.MemoryEmployees();
-        var employee = new Employee { Id = Guid.NewGuid(), FullName = "Alex Morgan", BaseMonthlySalary = 10000m,
-            HireDate = new(2026, 12, day), Status = EmployeeStatus.Active };
+        var input = EmployeeCreationTests.Valid with { HireDate = new(2026, 12, day) };
+        var employee = Employee.Create(input, new(2026, 12, 31)).Value;
         employees.Rows.Add(employee);
         var handler = new GetEmployeePayslipQueryHandler(employees, PayrollCalculatorTests.Rules);
         foreach (var period in new[] { new DateOnly(2026, 12, 1), new DateOnly(9999, 12, 1) })
@@ -46,7 +46,7 @@ public class EmployeePayslipTests
             Assert.Equal(10000m, result.Value.BaseMonthlySalary);
             Assert.Equal(9000m, result.Value.Totals.NetPay);
         }
-        employee.BaseMonthlySalary = 20000m;
+        Assert.True(employee.Update(input with { BaseMonthlySalary = 20000m }, new(2026, 12, 31)).IsSuccess);
         Assert.Equal(20000m, (await handler.Handle(new(employee.Id, new(2026, 12, 1)), default)).Value.BaseMonthlySalary);
     }
 
@@ -56,7 +56,8 @@ public class EmployeePayslipTests
     public async Task Missing_or_deleted_employee_is_not_found(bool deleted)
     {
         var employees = new CreateEmployeeUseCaseTests.MemoryEmployees();
-        var employee = new Employee { Id = Guid.NewGuid(), IsDeleted = deleted, Status = EmployeeStatus.Inactive };
+        var employee = Employee.Create(EmployeeCreationTests.Valid with { Status = EmployeeStatus.Inactive }, EmployeeCreationTests.Today).Value;
+        employee.IsDeleted = deleted;
         if (deleted) employees.Rows.Add(employee);
         var result = await new GetEmployeePayslipQueryHandler(employees, PayrollCalculatorTests.Rules)
             .Handle(new(employee.Id, new(2020, 1, 1)), default);
@@ -68,7 +69,7 @@ public class EmployeePayslipTests
     public async Task Query_pipeline_never_opens_a_transaction_or_saves()
     {
         var employees = new CreateEmployeeUseCaseTests.MemoryEmployees();
-        var employee = new Employee { Id = Guid.NewGuid(), HireDate = new(2020, 1, 1), BaseMonthlySalary = 100m };
+        var employee = Employee.Create(EmployeeCreationTests.Valid with { HireDate = new(2020, 1, 1), BaseMonthlySalary = 100m }, EmployeeCreationTests.Today).Value;
         employees.Rows.Add(employee);
         var query = new GetEmployeePayslipQuery(employee.Id, new(2026, 12, 1));
         var handler = new GetEmployeePayslipQueryHandler(employees, PayrollCalculatorTests.Rules);
@@ -92,7 +93,7 @@ public class EmployeePayslipTests
     public async Task Calendar_month_before_hire_is_rejected(int year, int month)
     {
         var employees = new CreateEmployeeUseCaseTests.MemoryEmployees();
-        var employee = new Employee { Id = Guid.NewGuid(), HireDate = new(2026, 12, 1), Status = EmployeeStatus.Active };
+        var employee = Employee.Create(EmployeeCreationTests.Valid with { HireDate = new(2026, 12, 1) }, EmployeeCreationTests.Today).Value;
         employees.Rows.Add(employee);
         var result = await new GetEmployeePayslipQueryHandler(employees, PayrollCalculatorTests.Rules)
             .Handle(new(employee.Id, new(year, month, 1)), default);
@@ -104,8 +105,7 @@ public class EmployeePayslipTests
     public async Task Current_inactive_status_wins_over_pre_hire_period()
     {
         var employees = new CreateEmployeeUseCaseTests.MemoryEmployees();
-        var employee = new Employee { Id = Guid.NewGuid(), FullName = "Alex Morgan", BaseMonthlySalary = 10000m,
-            HireDate = new(2026, 12, 31), Status = EmployeeStatus.Inactive };
+        var employee = Employee.Create(EmployeeCreationTests.Valid with { HireDate = new(2026, 12, 31), Status = EmployeeStatus.Inactive }, new(2026, 12, 31)).Value;
         employees.Rows.Add(employee);
         var result = await new GetEmployeePayslipQueryHandler(employees, PayrollCalculatorTests.Rules)
             .Handle(new(employee.Id, new(2025, 1, 1)), default);

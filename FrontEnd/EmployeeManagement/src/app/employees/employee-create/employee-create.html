@@ -51,7 +51,7 @@
             @for (item of group.rows; track item.index) {
               <div class="component-row">
                 <div><label [for]="'type-' + item.index">{{ group.kind }} type {{ $index + 1 }}</label>
-                  <select [id]="'type-' + item.index" [formField]="employeeForm.payComponents[item.index].payComponentTypeId"
+                  <select #componentType [attr.data-kind]="group.kind" [id]="'type-' + item.index" [formField]="employeeForm.payComponents[item.index].payComponentTypeId"
                     [attr.aria-describedby]="'type-' + item.index + '-error'" [attr.aria-invalid]="!!errors()['payComponents[' + item.index + '].payComponentTypeId']">
                     <option value="">Select a type</option>
                     @for (type of group.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }
@@ -66,7 +66,7 @@
                 <button type="button" class="secondary" [disabled]="saving()" (click)="remove(item.index)" [attr.aria-label]="'Remove ' + group.kind.toLowerCase() + ' ' + ($index + 1)">Remove</button>
               </div>
             }
-            <button type="button" class="secondary" [attr.data-testid]="'add-' + group.kind" [disabled]="saving() || !group.types.length" (click)="add(group.kind)">Add {{ group.kind.toLowerCase() }}</button>
+            <button #addButton type="button" class="secondary" [attr.data-kind]="group.kind" [attr.data-testid]="'add-' + group.kind" [disabled]="saving() || !group.types.length" (click)="add(group.kind)">Add {{ group.kind.toLowerCase() }}</button>
           </fieldset>
         }
         <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : (editId() ? 'Save changes' : 'Create employee') }}</button>

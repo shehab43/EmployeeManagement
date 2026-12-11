@@ -10,6 +10,45 @@ public class EmployeeCreationTests
         Guid.Parse("20000000-0000-0000-0000-000000000001"), Today, 10000m, EmployeeStatus.Active, []);
 
     [Fact]
+    public void Public_salary_write_cannot_bypass_validation()
+    {
+        var employee = Employee.Create(Valid, Today).Value;
+        typeof(Employee).GetProperty(nameof(Employee.BaseMonthlySalary))!.GetSetMethod()?.Invoke(employee, [-1m]);
+        Assert.Equal(10000m, employee.BaseMonthlySalary);
+    }
+
+    [Fact]
+    public void Creation_and_employment_changes_are_only_available_through_validated_operations()
+    {
+        Assert.Empty(typeof(Employee).GetConstructors());
+        string[] properties = [nameof(Employee.FullName), nameof(Employee.Email), nameof(Employee.JobTitle),
+            nameof(Employee.DepartmentId), nameof(Employee.Department), nameof(Employee.HireDate),
+            nameof(Employee.BaseMonthlySalary), nameof(Employee.Status)];
+        Assert.DoesNotContain(properties, name => typeof(Employee).GetProperty(name)!.SetMethod?.IsPublic == true);
+    }
+
+    [Fact]
+    public void Invalid_domain_update_preserves_employee_items_identity_and_audits()
+    {
+        var type = Guid.NewGuid();
+        var input = Valid with { PayComponents = [new(type, 100m)] };
+        var employee = Employee.Create(input, Today).Value;
+        var id = employee.Id;
+        var item = Assert.Single(employee.PayComponents);
+        employee.CreatedOn = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var updated = employee.Update(input with { FullName = "Changed", BaseMonthlySalary = -1m,
+            PayComponents = [new(Guid.NewGuid(), 0m)] }, Today);
+        Assert.True(updated.IsFailure);
+        Assert.Equal(id, employee.Id);
+        Assert.Equal("Alex Morgan", employee.FullName);
+        Assert.Equal(10000m, employee.BaseMonthlySalary);
+        Assert.Same(item, Assert.Single(employee.PayComponents));
+        Assert.Equal(100m, item.Amount);
+        Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), employee.CreatedOn);
+        Assert.Null(employee.UpdatedOn);
+    }
+
+    [Fact]
     public void Create_accepts_today_empty_items_and_trims_only_surrounding_text()
     {
         var result = Employee.Create(Valid with { FullName = "  Alex  Morgan  " }, Today);
