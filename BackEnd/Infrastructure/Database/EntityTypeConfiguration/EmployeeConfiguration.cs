@@ -24,7 +24,7 @@ public sealed class EmployeeConfiguration : BaseEntityConfiguration<Employee>
         builder.Property(employee => employee.BaseMonthlySalary).HasPrecision(18, 2);
         builder.Property(employee => employee.Status).HasConversion<string>().HasMaxLength(8);
         builder.Property(employee => employee.Role).HasConversion<string>().HasMaxLength(20)
-            .HasDefaultValue(EmployeeRole.Employee).IsRequired();
+            .HasDefaultValue(EmployeeRole.Employee).HasSentinel(EmployeeRole.Employee).IsRequired();
         builder.Property(employee => employee.PasswordHash).HasMaxLength(512);
     }
 }

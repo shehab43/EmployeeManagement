@@ -1,5 +1,6 @@
 using Domain.Common;
-using Domain.Entities.Employees;
+using Application.Abstractions.Pageination;
+using Application.Extensions;
 using MediatR;
 using Domain.Abstractions.Contracts;
 
@@ -11,6 +12,12 @@ public sealed class GetEmployeesQueryHandler(IEmployeeRepository employees)
     public async Task<Result<PageinatedList<EmployeeSummary>>> Handle(GetEmployeesQuery request,
         CancellationToken cancellationToken)
     {
-        return await employees.GetPageAsync(request.PageNumber, request.PageSize, request.Search, cancellationToken);
+        var normalized = request.Search?.Trim().ToUpperInvariant();
+        var query = employees.GetAll();
+        if (!string.IsNullOrEmpty(normalized))
+            query = query.Where(employee => employee.FullName.ToUpper().Contains(normalized));
+        var source = query.OrderBy(employee => employee.Id).Project<EmployeeSummary>();
+        return Result.Success(await PageinatedList<EmployeeSummary>.CreateAsync(
+            source, request.PageSize, request.PageNumber, cancellationToken));
     }
 }

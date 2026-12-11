@@ -10,8 +10,19 @@ using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Application.Extensions;
+using AutoMapper;
+
+// Match the API bootstrap for the existing Project<TResponse>() extension.
+var mapperServices = new ServiceCollection();
+mapperServices.AddLogging();
+mapperServices.AddAutoMapper(configuration => configuration.AddMaps(typeof(Application.DependencyInjection).Assembly));
+using var mapperProvider = mapperServices.BuildServiceProvider();
+AutoMapperExtensions.Mapper = mapperProvider.GetRequiredService<IMapper>();
+AutoMapperExtensions.Mapper.ConfigurationProvider.AssertConfigurationIsValid();
 
 // The SQL integration check is explicit and separate from the default regressions.
+if (args.Contains("--sql-auth-acceptance")) return await AuthSeedTests.SqlRoleAcceptance();
 if (args.Contains("--sql-component-acceptance")) return await EmployeeCreateTests.SqlAcceptance();
 if (args.Contains("--sql-department-acceptance")) return await EmployeeBrowseTests.SqlAcceptance();
 
@@ -39,7 +50,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("Pagination response contract is unchanged", Pagination)
 };
 var failures = 0;
-var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).Concat(EmployeePayslipApiTests.Cases).Concat(AuthSeedTests.Cases).Concat(AuthApiTests.Cases).ToArray();
+var allTests = tests.Concat(PersistenceTests.Cases).Concat(ErrorHandlingTests.Cases).Concat(EmployeeBrowseTests.Cases).Concat(EmployeeCreateTests.Cases).Concat(EmployeeUpdateTests.Cases).Concat(EmployeeDeleteTests.Cases).Concat(EmployeePayslipApiTests.Cases).Concat(AuthSeedTests.Cases).Concat(AuthApiTests.Cases).Concat(EmployeeListQueryTests.Cases).ToArray();
 foreach (var test in allTests)
 {
     try { await test.Run(); Console.WriteLine($"PASS {test.Name}"); }

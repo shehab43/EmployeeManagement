@@ -103,24 +103,11 @@ public class CreateEmployeeUseCaseTests
             Task.FromResult(GetAll().SingleOrDefault(employee => employee.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
         public virtual Task<bool> ExistsByEmailAsync(string email, Guid? excludingEmployeeId = null, CancellationToken cancellationToken = default) =>
             AnyAsync(employee => employee.Id != excludingEmployeeId && employee.Email.ToUpper() == email.Trim().ToUpperInvariant(), cancellationToken);
-        public Task<PageinatedList<EmployeeSummary>> GetPageAsync(int pageNumber, int pageSize, string? search, CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var name = search?.Trim() ?? string.Empty;
-            var query = GetAll().AsEnumerable().Where(employee => employee.FullName.Contains(name, StringComparison.OrdinalIgnoreCase)).OrderBy(employee => employee.Id);
-            return Task.FromResult(new PageinatedList<EmployeeSummary>(query.Skip((pageNumber - 1) * pageSize).Take(pageSize)
-                .Select(employee => new EmployeeSummary(employee.Id, employee.FullName, employee.Email, employee.JobTitle,
-                    employee.DepartmentId, employee.Department.Name, employee.HireDate, employee.BaseMonthlySalary, employee.Status.ToString())).ToList(), pageNumber, pageSize, query.Count()));
-        }
         public Task<Employee?> GetWithItemsForUpdateAsync(Guid id, CancellationToken cancellationToken = default) => GetByIdAsync(id, cancellationToken);
         public virtual Task<Employee?> GetWithItemsAsync(Guid id, CancellationToken cancellationToken = default) => GetByIdAsync(id, cancellationToken);
     }
 
-    internal sealed class MemoryDepartments : MemoryRepository<Department>, IDepartmentRepository
-    {
-        public Task<IReadOnlyList<Department>> GetCatalogAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<Department>>(GetAll().OrderBy(department => department.Name).ThenBy(department => department.Id).ToArray());
-    }
+    internal sealed class MemoryDepartments : MemoryRepository<Department>, IDepartmentRepository;
     internal sealed class MemoryComponents : MemoryRepository<EmployeePayComponent>, IEmployeePayComponentRepository;
     internal sealed class MemoryTypes : MemoryRepository<PayComponentType>, IPayComponentTypeRepository
     {
@@ -133,9 +120,6 @@ public class CreateEmployeeUseCaseTests
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult<IReadOnlyList<PayComponentType>>(GetAll().AsEnumerable().Where(type => ids.Contains(type.Id) && !PayComponentType.IsCalculated(type.Name)).ToArray());
         }
-        public Task<IReadOnlyList<PayComponentType>> GetCatalogAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<PayComponentType>>(GetAll().AsEnumerable().Where(type => !PayComponentType.IsCalculated(type.Name))
-                .OrderBy(type => type.Kind).ThenBy(type => type.Name).ThenBy(type => type.Id).ToArray());
     }
 
     internal class MemoryRepository<T> : IGenericRepository<T> where T : BaseEntity

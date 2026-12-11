@@ -63,8 +63,7 @@ internal static class PersistenceTests
         Check(!await db.Repository.AnyAsync(x => x.Id == db.Id, default), "Predicate existence includes deleted record");
         Check((await db.Repository.GetAllAsync()).Count == 0, "List includes deleted record");
         Check(await db.Repository.GetFirstOrDefaultAsync(x => x.Name == "original@example.com", default) is null, "Email lookup includes deleted record");
-        var page = await db.Scope.ServiceProvider.GetRequiredService<IPaginationService>()
-            .CreateAsync<Department, Guid>(x => x.Id, 10, 1);
+        var page = await PageinatedList<Guid>.CreateAsync(db.Repository.GetAll().OrderBy(x => x.Id).Select(x => x.Id), 10, 1);
         Check(page.Items.Count == 0 && page.PageCount == 0, "Pagination includes deleted record");
         var stored = await db.Context.Departments.IgnoreQueryFilters().SingleAsync();
         Check(stored.IsDeleted && stored.DeletedAt is not null && stored.DeletedBy == db.Actor, "Deletion audit missing");
