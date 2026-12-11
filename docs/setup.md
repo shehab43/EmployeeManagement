@@ -17,16 +17,14 @@ dotnet build BackEnd/EmployeeManagement.sln --no-restore
 
 ## Configure and migrate
 
-Set configuration in the current shell before EF or the API. Confirm the new database name is absent before first migration. Override the checked-in connection/JWT template placeholders; never commit local secrets.
+Set configuration in the current shell before EF or the API. Confirm the new database name is absent before first migration. Override the database connection if needed. Development supplies demo credentials and a temporary signing key automatically; no authentication setup is required.
 
 ```powershell
 $demoDatabase = 'EmployeePayroll_Demo_' + [guid]::NewGuid().ToString('N')
 sqlcmd -S localhost -E -C -Q "SELECT DB_ID(N'$demoDatabase') AS ExistingDatabase;"
 # Continue only when ExistingDatabase is NULL. Keep this name for restarts.
 $env:ConnectionStrings__DefaultConnection = "Server=localhost;Database=$demoDatabase;Integrated Security=True;TrustServerCertificate=True"
-$env:Jwt__SecretKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:Cors__AllowedOrigins__0 = 'http://localhost:4200'
 & "$env:TEMP/employee-payroll-ef/dotnet-ef.exe" database update --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api --no-build
 & "$env:TEMP/employee-payroll-ef/dotnet-ef.exe" migrations list --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api --no-build
 & "$env:TEMP/employee-payroll-ef/dotnet-ef.exe" migrations has-pending-model-changes --project BackEnd/Infrastructure --startup-project BackEnd/Web.Api --no-build
@@ -39,13 +37,11 @@ TrustServerCertificate is for local SQL development. Other environments need the
 ## Seed and run
 
 ```powershell
-$env:Seed__Employees = 'true'
-$env:Seed__Auth = 'true'
-# Set Seed__OmarPassword and Seed__AlicePassword to private values in this shell or User Secrets.
-dotnet run --project BackEnd/Web.Api --no-build --no-launch-profile --urls http://localhost:5100
+dotnet dev-certs https --trust
+dotnet run --project BackEnd/Web.Api --no-build --launch-profile https
 ```
 
-Startup does **not** apply migrations. `Seed:Employees` opts into three fictional employees and the department seed. `Seed:Auth` runs only in Development when explicitly enabled, requires both private sample passwords, and provisions Omar as HR and Alice as Employee without replacing existing credentials or roles. The component migration seeds four read-only types. Stable IDs and retaining lookups preserve existing values/audits and soft-deleted rows without restoring deleted samples. Stop with Ctrl+C and restart the same command to check retention. Set Seed__Employees=false after initialization if sample initialization is no longer wanted. Catalogs have no write API or management UI.
+Startup does **not** apply migrations. Development settings enable both seeds and provide the public passwords listed in README: Omar/HR uses Admin@12345 and Alice/Employee uses Employee@12345. Passwords are hashed; reruns preserve existing credentials and roles. A missing JWT key is generated only in memory for Development. Production has no fallback or demo seed defaults and rejects authentication seeding. The component migration seeds four read-only types. Stable IDs and retaining lookups preserve existing values/audits and soft-deleted rows without restoring deleted samples. Stop with Ctrl+C and restart the same command to check retention. Set Seed:Employees and Seed:Auth to false to disable Development sample initialization. Catalogs have no write API or management UI.
 
 In a second shell:
 
@@ -55,9 +51,9 @@ npm ci
 npm start -- --host localhost --port 4200
 ```
 
-Open `http://localhost:4200/login` and sign in as Omar for employee management or Alice for her own payslip. The checked-in proxy maps `/api/**` to `http://localhost:5100` and strips `/api`; the Angular service uses that prefix. For another API port, supply an external proxy configuration with a changed target using `--proxy-config <path>`. Recheck CORS for direct cross-origin calls. Employee routes render on the client; production SSR output requires an explicit API proxy/deployment configuration.
+Open `http://localhost:4200/login` and sign in as Omar for employee management or Alice for her own payslip. The checked-in proxy maps `/api/**` to `https://localhost:7076` and strips `/api`; the Angular service uses that prefix. For another API port, supply an external proxy configuration with a changed target using `--proxy-config <path>`. Recheck CORS for direct cross-origin calls. Employee routes render on the client; production SSR output requires an explicit API proxy/deployment configuration.
 
-Development OpenAPI: `http://localhost:5100/swagger/v1/swagger.json`; Swagger UI: `/swagger`. Money is a JSON decimal **string**, e.g. `"10000.00"`. Writes require payComponents (an empty array is valid). See feature docs for contracts/error codes and [payslip configuration](employee-payslip.md) for Payroll defaults/overrides. Validated Options reject invalid rules at startup; restart after changing rules. HTTP-only startup may log that an HTTPS redirect port is unavailable; use the HTTPS launch profile/certificate when HTTPS is required.
+Development OpenAPI: `https://localhost:7076/swagger/v1/swagger.json`; Swagger UI: `/swagger`. Money is a JSON decimal **string**, e.g. `"10000.00"`. Writes require payComponents (an empty array is valid). See feature docs for contracts/error codes and [payslip configuration](employee-payslip.md) for Payroll defaults/overrides. Validated Options reject invalid rules at startup; restart after changing rules. HTTP-only startup may log that an HTTPS redirect port is unavailable; use the HTTPS launch profile/certificate when HTTPS is required.
 
 ## Demo and verification
 

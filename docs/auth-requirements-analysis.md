@@ -2,6 +2,8 @@
 
 Status: AUTH-001–AUTH-007 approved. This bonus is separate from the approved mandatory employee and payroll scope. These requirements are the source of truth for implementation.
 
+**Development bootstrap revision approved on 2026-12-12:** The user superseded AUTH-003's environment-only credential provisioning and explicit seed opt-in. `appsettings.Development.json` now contains the public demonstration passwords Admin@12345 (Omar/HR) and Employee@12345 (Alice/Employee), with both seeds enabled by default. Emails remain in EmployeeSeed. Passwords are hashed and existing credentials/roles are preserved. Development generates an in-memory signing key per API process when none is configured; configured keys are preserved. Production loads no demo defaults, rejects authentication seeding and requires an explicitly configured signing key. The earlier provisioning wording below records the original decision; this revision governs Development setup. Other authentication, authorization and payroll decisions are unchanged.
+
 ## AUTH-001 — Employee is the authentication identity
 
 **Approved by the user, 2026-12-11.** Employee is the sole authentication identity; there is no separate User identity or Employee–User relationship. The existing Employee email is the login identifier, and Employee.Id is the JWT subject. Employees without configured credentials cannot log in. The access roles are HR and Employee: HR manages employees and views all payslips; Employee views only their own payslip. Backend authorization must enforce ownership and deny access to inactive or soft-deleted employees. Password hashes never appear in employee API responses, and ordinary employee writes cannot modify roles or credentials.
