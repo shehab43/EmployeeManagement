@@ -1,6 +1,25 @@
 # Submission verification — 2026-12-11
 
-Functional source verified: af9f8c1, integrating issues #1–#5. Issue #6 changes documentation only. The durable [coordinator acceptance record](../ai-usage/integrated-acceptance.md) was committed at c74ba67. Final independent Standards/Spec review and any remediation remain subsequent gates; no issue closure, push, PR or submission is claimed.
+Final functional source verified: `905eaf2`, integrating all six tickets and final review remediation on `integration/employee-payroll`. Original develop base: `297b536`. The [independent Standards/Spec review](../ai-usage/final-code-review.md), [TDD remediation](../ai-usage/final-review-remediation.md), and [integrated checks](../ai-usage/merge-final-review-remediation.md) are complete. No issue closure, push, PR or submission is claimed.
+
+## Final verification and acceptance status
+
+The fresh remediation merger actually ran backend build (PASS, existing CS8618 warning), isolated xUnit **118/118**, executable regressions **56/56**, frontend tests **44/44**, production build (PASS, initial bundle 294.31 kB), and EF model consistency (no pending changes). No migration was needed. Counts below under the #6 continuation are retained historical executions, not the final counts.
+
+The coordinator reviewed the remediation diff and reran the complete public API acceptance harness against SQL Server, exit0. It served feature `31e8703` on isolated ports5102/4202 while the merger independently checked integration; a subsequent application-tree diff confirmed identical source. Seed-enabled startup retained the original three employees, salary sum31000.50, unchanged audits/status/deletion, and catalogs3/4. Synthetic fixture `0165219b-966a-48e4-a0d1-405e5daa24f8` and its six component rows remain soft-deleted. No database was reset.
+
+Real Chromium keyboard checks confirmed sole allowance/deduction removal returns focus to its Add button and mixed-row removal focuses a remaining control of the same kind. Shared edit-form removal also passed without saving any employee change. This directly corrects the independently reproduced pre-fix BODY focus loss. Previous rendered AXE checks remain attributed below; they were not rerun for these focus/data-attribute changes. Temporary test tabs/servers were closed/stopped, and the user's original port4200 edit tab was untouched.
+
+| Ticket | Delivered scope | Integration merge | Technical acceptance |
+| --- | --- | --- | --- |
+| [#1](https://github.com/shehab43/EmployeeManagement/issues/1) | Browse/search/paging and department forward upgrade | `2b99865` | Passed before #2 resumed |
+| [#2](https://github.com/shehab43/EmployeeManagement/issues/2) | Atomic create/detail and read-only catalogs | `a9a45ae` | Passed; partial work preserved at `020396d` |
+| [#3](https://github.com/shehab43/EmployeeManagement/issues/3) | Edit employee and current components | `059234d` | Passed |
+| [#4](https://github.com/shehab43/EmployeeManagement/issues/4) | Existing soft-delete workflow | `b36e33e` | Passed |
+| [#5](https://github.com/shehab43/EmployeeManagement/issues/5) | Pure calculator, validated Options and itemized payslip | `a81a1ca` | Passed |
+| [#6](https://github.com/shehab43/EmployeeManagement/issues/6) | Integrated setup/acceptance/docs and final review | `91afced`, remediation `905eaf2` | Technical checks passed; human submission artifacts remain below |
+
+Execution order: #1 -> #2 -> concurrent #3/#4/#5 -> #6 -> final review/remediation. Approved redesign documentation was committed separately at `b63e7db`; remediation implementation is `31e8703`, integration evidence `627e815`. All six issue numbers remain open with `ready-for-agent` and preserved blockers. BA-001–BA-008, revised BA-006/ADR-0003, the four business entities and native Angular Signals/Services/RxJS are preserved. No optional features were added. The [file manifest](../ai-usage/final-file-manifest.txt) lists created/modified/deleted paths against the original develop base; full local history is available with `git log 297b536..integration/employee-payroll`.
 
 ## Checks executed by the #6 continuation
 
@@ -45,4 +64,4 @@ Main stopped its API/frontend before removing the exact temporary AXE tag/asset 
 
 The app uses current data/configuration, illustrative rules and full-month amounts; it stores no historical/finalized payslip. Login/authorization workflows, deployment and optional features remain out of scope. OpenAPI serves the mandatory operations, statuses and monetary string descriptions in Development; nullable schema annotations do not replace required-field runtime validation.
 
-AI records are accurate prompt/implementation summaries, not a complete chat export. Human handwritten-code authorship, a share link/full export, and any assessment requirement depending on those artifacts cannot be asserted without the submitter's evidence. The confidential PDF is excluded. Final independent reviews/remediation and merger integration are still required. See the [#6 record](../ai-usage/implementation-ticket-6.md) and per-ticket history for provenance.
+AI records are accurate prompt/implementation summaries, not a complete chat export. Human handwritten-code authorship, a share link/full export, and any assessment requirement depending on those artifacts cannot be asserted without the submitter's evidence. These are remaining submission obligations, not claims of completed artifacts. The confidential PDF is excluded. See the [#6 record](../ai-usage/implementation-ticket-6.md), final review/remediation records and per-ticket history for provenance. Earlier records correctly retain what was pending at their own checkpoints.

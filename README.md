@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The employee list, creation, current detail, read-only catalogs, atomic editing, soft deletion, and itemized monthly payslips are integrated. Start with [setup and demo](docs/setup.md), [architecture and dependencies](docs/architecture.md), and [current verification and remaining gates](docs/submission-verification.md). Feature contracts: [browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [deletion](docs/employee-soft-delete.md), and [payslips/configuration](docs/employee-payslip.md).
+The employee list, creation, current detail, read-only catalogs, atomic editing, soft deletion, and itemized monthly payslips are integrated. Start with [setup and demo](docs/setup.md), [architecture and dependencies](docs/architecture.md), and [verification and submission limitations](docs/submission-verification.md). Feature contracts: [browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [deletion](docs/employee-soft-delete.md), and [payslips/configuration](docs/employee-payslip.md).
 
 ## Approved business assumptions
 
@@ -49,4 +49,4 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 - [AI-assisted analysis session record](ai-usage/requirements-analysis-session.md)
 - [AI-assisted specification session record](ai-usage/implementation-specification-session.md)
 
-Code and documentation include AI-authored and AI-assisted work. Per-ticket implementation and merge records in [ai-usage/](ai-usage/) identify prompts, tools, changes, and actual checks; [issue #6](ai-usage/implementation-ticket-6.md) records submission readiness and the [coordinator acceptance record](ai-usage/integrated-acceptance.md) documents the actual API/browser/AXE results. These records are not a full chat export. No human handwritten-code authorship or completed final independent review is claimed; the submitter must resolve any assessment authorship/export obligation before submission. The confidential assessment PDF is excluded.
+Code and documentation include AI-authored and AI-assisted work. Per-ticket implementation and merge records in [ai-usage/](ai-usage/) identify prompts, tools, changes, and actual checks; [issue #6](ai-usage/implementation-ticket-6.md) records submission readiness and the [coordinator acceptance record](ai-usage/integrated-acceptance.md) documents the actual API/browser/AXE results. The [independent final review](ai-usage/final-code-review.md) and remediation are complete. These records are not a full chat export. No human handwritten-code authorship is claimed; the submitter must resolve any assessment authorship/export obligation before submission. The confidential assessment PDF is excluded.
