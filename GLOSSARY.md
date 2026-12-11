@@ -5,8 +5,14 @@ The application manages employee records and calculates monthly payslips.
 ## Language
 
 **Employee**:
-A person assigned to a department whose employment details and base monthly salary are maintained for payroll calculation.
-_Avoid_: User, account (these describe access identities, not employee records).
+A person assigned to a department whose employment details and base monthly salary are maintained for payroll calculation. The person may also have credentials and a role for application access.
+_Avoid_: User, account.
+
+**HR role**:
+An employee access role with permission to manage employee records and view all payslips.
+
+**Employee role**:
+An employee access role limited to viewing that employee's own payslip.
 
 **Department**:
 A reusable organizational group to which an employee belongs. Available departments are seeded and read-only in the assessment scope.
