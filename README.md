@@ -1,7 +1,7 @@
 # Employee Management and Payroll Calculation
 
 A backend API and Angular client for the Interface Full-Stack Code Assessment (2026).
-The department-based employee list, creation, current detail, read-only catalogs, atomic editing through PUT and the shared Angular form, soft deletion, and itemized monthly payslips are integrated. Payroll uses validated configuration and a pure calculator. Full integrated acceptance belongs to coordinator/#6. See [employee browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [soft deletion](docs/employee-soft-delete.md), [payslip API/UI and configuration](docs/employee-payslip.md), and [issue #5 implementation evidence](ai-usage/implementation-ticket-5.md).
+The employee list, creation, current detail, read-only catalogs, atomic editing, soft deletion, and itemized monthly payslips are integrated. Start with [setup and demo](docs/setup.md), [architecture and dependencies](docs/architecture.md), and [current verification and remaining gates](docs/submission-verification.md). Feature contracts: [browsing](docs/employee-browsing.md), [creation](docs/employee-creation.md), [editing](docs/employee-editing.md), [deletion](docs/employee-soft-delete.md), and [payslips/configuration](docs/employee-payslip.md).
 
 ## Approved business assumptions
 
@@ -18,7 +18,7 @@ For the optional cap, the simple specification default is a maximum monthly dedu
 
 ## Architecture decision
 
-The payroll calculation engine will remain independent of persistence. Application orchestration supplies employee inputs and payroll configuration, so future historical snapshot support can be introduced without rewriting the calculation engine. See [ADR-0001](docs/adr/0001-on-demand-payslip-calculations.md).
+The payroll calculation engine is independent of persistence. Application orchestration supplies employee inputs and payroll configuration. See [ADR-0001](docs/adr/0001-on-demand-payslip-calculations.md).
 
 Keep salary/allowance inputs separate from the core tax, insurance, and net-pay calculation so future proration can adjust those inputs without rewriting the engine. Do not add proration-specific abstractions or a proration implementation for this future possibility.
 
@@ -35,6 +35,8 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 - An employee who is Inactive today cannot receive a calculation for an earlier month when they were Active; historical employment status is not restored.
 - Partial-month employment always uses full monthly base salary and fixed allowances; attendance-based adjustments and partial-month deductions are excluded.
 - The assessment uses illustrative configurable financial rules rather than any country's statutory payroll rules. Routine implementation defaults are recorded in the specification, without extending the approved scope.
+- Employee endpoints serve the mandatory local demo without login. Production access control and deployment are outside this delivery.
+- The template emits an AutoMapper development/testing license warning. No production license is asserted here.
 
 ## Analysis and AI usage
 
@@ -47,4 +49,4 @@ Frontend state uses native Angular Signals, with Angular Services for API commun
 - [AI-assisted analysis session record](ai-usage/requirements-analysis-session.md)
 - [AI-assisted specification session record](ai-usage/implementation-specification-session.md)
 
-This README and the linked analysis documents are AI-assisted. The session record identifies the skills, instructions, and tools used. Setup/run instructions, verification results, and the complete submission documentation will be added as implementation progresses.
+Code and documentation include AI-authored and AI-assisted work. Per-ticket implementation and merge records in [ai-usage/](ai-usage/) identify prompts, tools, changes, and actual checks; [issue #6](ai-usage/implementation-ticket-6.md) records submission readiness and the [coordinator acceptance record](ai-usage/integrated-acceptance.md) documents the actual API/browser/AXE results. These records are not a full chat export. No human handwritten-code authorship or completed final independent review is claimed; the submitter must resolve any assessment authorship/export obligation before submission. The confidential assessment PDF is excluded.
