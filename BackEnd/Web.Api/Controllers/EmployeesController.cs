@@ -4,6 +4,7 @@ using Application.UseCases.Employees.Commands.UpdateEmployee;
 using Application.UseCases.Employees.Commands.DeleteEmployee;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Web.Api.Contracts.Employees;
 using Web.Api.Extensions;
 
@@ -14,6 +15,7 @@ namespace Web.Api.Controllers;
 public sealed class EmployeesController(ISender sender) : ControllerBase
 {
     [HttpGet("{id}/payslip")]
+    [Authorize(Policy = "PayslipAccess")]
     [ProducesResponseType<EmployeePayslipResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -29,6 +31,7 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Policy = "HR")]
     [ProducesResponseType<EmployeeDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -42,6 +45,7 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Policy = "HR")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -52,6 +56,7 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Policy = "HR")]
     [ProducesResponseType<EmployeeDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -62,6 +67,7 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = "HR")]
     [ProducesResponseType<EmployeeDetailResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -75,6 +81,7 @@ public sealed class EmployeesController(ISender sender) : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = "HR")]
     [ProducesResponseType<EmployeePageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Get([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20,

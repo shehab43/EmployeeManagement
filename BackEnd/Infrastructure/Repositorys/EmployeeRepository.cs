@@ -23,6 +23,12 @@ public sealed class EmployeeRepository : GenericRepository<Employee>, IEmployeeR
             && employee.Email.ToUpper() == normalized, cancellationToken);
     }
 
+    public Task<Employee?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+    {
+        var normalized = email.Trim().ToUpperInvariant();
+        return context.Employees.AsNoTracking().SingleOrDefaultAsync(employee => employee.Email.ToUpper() == normalized, cancellationToken);
+    }
+
     public Task<PageinatedList<EmployeeSummary>> GetPageAsync(int pageNumber, int pageSize, string? search, CancellationToken cancellationToken = default)
     {
         var normalized = search?.Trim().ToUpperInvariant();

@@ -5,6 +5,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
+import { AuthService } from './auth/auth';
+
+function signInAsHr(): void {
+  TestBed.inject(AuthService).accept({ accessToken: 'test-token', expiresAt: new Date(Date.now() + 60_000).toISOString(), employeeId: 'hr', role: 'HR' });
+}
 
 describe('App', () => {
   it('creates the app shell', () => {
@@ -13,6 +18,7 @@ describe('App', () => {
 
   it('opens the lazy create route and returns to a refreshed list', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    signInAsHr();
     const harness = await RouterTestingHarness.create('/employees/new');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/departments').flush([]);
@@ -28,6 +34,7 @@ describe('App', () => {
 
   it('redirects the root to the lazy employee list', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    signInAsHr();
     const harness = await RouterTestingHarness.create('/');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/employees?pageNumber=1&pageSize=20').flush({

@@ -30,7 +30,6 @@ namespace Infrastructure
         static IServiceCollection AddService(this IServiceCollection services)
         {
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-            services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             services.AddScoped<IDepartmentRepository, DepartmentRepository>();
             services.AddScoped<IPayComponentTypeRepository, PayComponentTypeRepository>();
@@ -54,7 +53,14 @@ namespace Infrastructure
 
         static IServiceCollection AddAuthenticationInternal(this IServiceCollection services, IConfiguration configuration)
         {
-            services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+            services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.SectionName))
+                .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer)
+                    && !string.IsNullOrWhiteSpace(options.Audience)
+                    && !string.IsNullOrWhiteSpace(options.SecretKey)
+                    && Encoding.UTF8.GetByteCount(options.SecretKey) >= 32
+                    && options.ExpirationMinutes > 0,
+                    "JWT issuer, audience, signing key (at least 32 bytes), and a positive expiration are required.")
+                .ValidateOnStart();
 
             var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 

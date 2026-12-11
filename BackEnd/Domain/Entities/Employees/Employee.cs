@@ -16,8 +16,18 @@ public sealed class Employee : BaseEntity
     public DateOnly HireDate { get; private set; }
     public decimal BaseMonthlySalary { get; private set; }
     public EmployeeStatus Status { get; private set; }
+    public EmployeeRole Role { get; private set; } = EmployeeRole.Employee;
+    public string? PasswordHash { get; private set; }
     private readonly List<EmployeePayComponent> _payComponents = [];
     public IReadOnlyCollection<EmployeePayComponent> PayComponents => _payComponents.AsReadOnly();
+
+    public void ProvisionCredentials(string passwordHash, EmployeeRole role)
+    {
+        if (PasswordHash is not null || string.IsNullOrWhiteSpace(passwordHash) || !Enum.IsDefined(role))
+            throw new InvalidOperationException("Employee credentials cannot be provisioned.");
+        PasswordHash = passwordHash;
+        Role = role;
+    }
 
     public Result Update(EmployeeInput input, DateOnly today)
     {

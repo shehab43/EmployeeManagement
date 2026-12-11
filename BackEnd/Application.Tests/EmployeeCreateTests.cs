@@ -116,7 +116,7 @@ internal static class EmployeeCreateTests
         var lateFailure = new FailAfterWrite();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Configuration.AddInMemoryCollection(PayrollTestConfiguration.Values);
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters" });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SecretKey"] = "a-test-signing-key-with-at-least-32-characters", ["Jwt:Issuer"] = "AuthTests", ["Jwt:Audience"] = "AuthTests" });
         builder.Logging.ClearProviders();
         builder.Services.AddPresentation(builder.Configuration);
         builder.Services.AddApplication(builder.Configuration);
@@ -129,7 +129,7 @@ internal static class EmployeeCreateTests
         await using var app = builder.Build();
         app.UseExceptionHandler();
         app.UseSwagger();
-        app.MapControllers();
+        app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -140,6 +140,7 @@ internal static class EmployeeCreateTests
         try
         {
             using var client = new HttpClient { BaseAddress = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()) };
+            await AuthTestClient.AsHr(app, client);
             using var departments = JsonDocument.Parse(await client.GetStringAsync("/departments"));
             Check(departments.RootElement.GetArrayLength() == 3, "Department catalog is unavailable");
             var departmentId = departments.RootElement[0].GetProperty("id").GetGuid();

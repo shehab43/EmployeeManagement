@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { AuthService } from '../../auth/auth';
 import type { PayComponentKind } from '../employee-api';
 
 const kinds: PayComponentKind[] = ['Allowance', 'Deduction'];
@@ -18,6 +19,7 @@ describe('Shared employee form removal focus', () => {
       for (const position of ['only', 'first', 'middle', 'last'] as const) {
         it(`${edit ? 'edit' : 'create'}: focuses the same ${kind} section after removing its ${position} row`, async () => {
           TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+          TestBed.inject(AuthService).accept({ accessToken: 'test-token', expiresAt: new Date(Date.now() + 60_000).toISOString(), employeeId: 'hr', role: 'HR' });
           const harness = await RouterTestingHarness.create(edit ? '/employees/employee-one/edit' : '/employees/new');
           const http = TestBed.inject(HttpTestingController);
           const count = position === 'only' ? 1 : 3;

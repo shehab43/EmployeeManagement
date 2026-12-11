@@ -1,6 +1,5 @@
 using Domain.Entities;
 using Domain.Entities.Employees;
-using Domain.Entities.Users;
 using Infrastructure.Excetension;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +20,6 @@ namespace Infrastructure.Database
         }
    
 
-        public DbSet<User> Users { get; set; }
         public DbSet<Employee> Employees { get; set; }
         public DbSet<PayComponentType> PayComponentTypes { get; set; }
         public DbSet<EmployeePayComponent> EmployeePayComponents { get; set; }

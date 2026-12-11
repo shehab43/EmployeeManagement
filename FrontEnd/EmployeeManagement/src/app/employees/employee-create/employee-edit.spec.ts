@@ -4,6 +4,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { AuthService } from '../../auth/auth';
+
+function signInAsHr(): void {
+  TestBed.inject(AuthService).accept({ accessToken: 'test-token', expiresAt: new Date(Date.now() + 60_000).toISOString(), employeeId: 'hr', role: 'HR' });
+}
 
 const departments = [{ id: 'engineering', name: 'Engineering' }, { id: 'finance', name: 'Finance' }];
 const types = [{ id: 'housing', name: 'Housing', kind: 'Allowance' }, { id: 'loan', name: 'Loan repayment', kind: 'Deduction' }];
@@ -17,6 +22,7 @@ describe('Employee editing', () => {
 
   async function setup() {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    signInAsHr();
     const harness = await RouterTestingHarness.create('/employees/employee-one/edit');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/departments').flush(departments);
@@ -63,6 +69,7 @@ describe('Employee editing', () => {
 
   it('shows missing employees without an empty editable form and retries a failed detail load', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    signInAsHr();
     const harness = await RouterTestingHarness.create('/employees/missing/edit');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/departments').flush(departments); http.expectOne('/api/pay-component-types').flush(types);
@@ -98,6 +105,7 @@ describe('Employee editing', () => {
 
   it('populates the shared form and submits a complete PUT with changed department and mixed-kind items', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
+    signInAsHr();
     const harness = await RouterTestingHarness.create('/employees/employee-one/edit');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/departments').flush(departments);
